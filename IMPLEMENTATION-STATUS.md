@@ -2,6 +2,8 @@
 
 The local demonstration supports the complete citizen-to-reviewer workflow. It includes Leaflet mapping and photographs, filtering, clusters, report drafts, an internal authority queue, restoration evidence, independent reviewer approval, a public activity record, and analytics calculated from stored demo records.
 
+The public demonstration is deployed at [reportit-udaipur.vercel.app](https://reportit-udaipur.vercel.app/) on Vercel Hobby. The source is in the private [ReportIt GitHub repository](https://github.com/kernelneev/reportit).
+
 ## Verification
 
 - Production build and strict TypeScript validation passed.
