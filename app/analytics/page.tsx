@@ -9,7 +9,12 @@ function Bars({title,data}:{title:string;data:{name:string;total:number}[]}){ret
 export default function Analytics(){
   const {reports,demo,loading,error}=useApp();
   const [remote,setRemote]=useState<{lat:number;lng:number;total:number}[]|null>(null);
-  useEffect(()=>{if(!demo)void api<{lat:number;lng:number;total:number}[]>("hotspots").then(setRemote).catch(()=>setRemote([]));},[demo,reports]);
+  useEffect(()=>{
+    if(demo)return;
+    let current=true;
+    const pending=setTimeout(()=>void api<{lat:number;lng:number;total:number}[]>("hotspots").then(value=>{if(current)setRemote(value);}).catch(()=>{if(current)setRemote(null);}),300);
+    return()=>{current=false;clearTimeout(pending);};
+  },[demo,reports]);
   const resolved=reports.filter(r=>r.status==="Resolved");
   const active=reports.filter(r=>r.status!=="Resolved");
   const durations=resolved.flatMap(r=>r.resolvedAt?[Math.max(0,Date.parse(r.resolvedAt)-Date.parse(r.createdAt))/86400000]:[]);

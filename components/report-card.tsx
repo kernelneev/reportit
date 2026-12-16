@@ -3,7 +3,8 @@ import Link from "next/link";
 import {useState} from "react";
 import {ArrowUpRight,MapPin} from "lucide-react";
 import {dateLabel,type Report,type Status} from "@/lib/domain";
-export function StatusTag({status}:{status:Status}){return <span className={"status-tag status-"+status.toLowerCase().replaceAll(" ","-")}><i/>{status}</span>;}
+import {statusAppearance} from "@/lib/discovery";
+export function StatusTag({status}:{status:Status}){const {key,label}=statusAppearance[status];return <span className={"status-tag status-"+key}><i/>{label}</span>;}
 export function ReportCard({report:r,onSelect,selected}:{report:Report;onSelect?:()=>void;selected?:boolean}){
   const content=<><img src={r.thumb} loading="lazy" alt=""/><span className="report-text"><span className="report-title">{r.analysis.title}</span><span className="report-location"><MapPin size={13}/>{r.location.locality} · {dateLabel(r.createdAt)}</span><span className="report-meta"><StatusTag status={r.status}/><small>{r.analysis.severity.toLowerCase()} severity</small></span></span></>;
   return onSelect?<button className={"report-card"+(selected?" selected":"")} onClick={onSelect} aria-pressed={!!selected}>{content}</button>:<Link className="report-card" href={"/issues/"+r.id}>{content}<ArrowUpRight className="card-arrow" size={16}/></Link>;

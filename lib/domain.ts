@@ -24,6 +24,10 @@ export function canMove(report:Pick<Report,"status"|"authority"|"restoration">, 
   if(report.status==="Review pending" || target==="Reopened") return actor.role==="reviewer" && (target!=="Resolved" || report.restoration?.review==="pending");
   return actor.role==="authority" && (actor.authority==="*" || actor.authority===report.authority) && (target!=="Review pending" || hasEvidence);
 }
+export function canPostProgress(report:Pick<Report,"status"|"authority">,actor:Actor){
+  return actor.role==="authority"&&(actor.authority==="*"||actor.authority===report.authority)
+    &&(report.status==="Acknowledged"||report.status==="In progress");
+}
 export const dateLabel=(date:string)=>new Intl.DateTimeFormat("en-IN",{day:"numeric",month:"short",year:"numeric",timeZone:"Asia/Kolkata"}).format(new Date(date));
 export function distance(a:{lat:number;lng:number},b:{lat:number;lng:number}){
   const rad=Math.PI/180;

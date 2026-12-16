@@ -2,7 +2,7 @@ import {randomUUID} from "node:crypto";
 import {NextResponse as Response} from "next/server";
 import {z} from "zod";
 import {actor,cache,dbResult,demoMode,digest,download,gemini,photograph,Problem,rowFor,service,session,slot,upload} from "@/lib/server";
-import {analysisSchema,assessmentSchema,canMove,departments,editSchema,idSchema,locationSchema,statuses,type Report} from "@/lib/domain";
+import {analysisSchema,assessmentSchema,canMove,canPostProgress,departments,editSchema,idSchema,locationSchema,statuses,type Report} from "@/lib/domain";
 export const runtime="nodejs";
 export const maxDuration=60;
 type Context={params:Promise<{segments:string[]}>};
@@ -64,8 +64,10 @@ export async function POST(req:Request,{params}:Context){
       if(rawId==="signout"){await auth.signOut();return json({});}
       if(rawId!=="signup"&&rawId!=="signin")throw new Problem(404,"Unknown authentication action.");
       const credentials=z.object({email:z.email().max(254),password:z.string().min(8).max(128)}).parse(await req.json());
+      const emailKey=digest(credentials.email.trim().toLowerCase());
+      await slot("auth:"+rawId+":"+emailKey,12,900);
       const result=rawId==="signup"?await auth.signUp(credentials):await auth.signInWithPassword(credentials);
-      if(result.error)throw new Problem(400,result.error.message);
+      if(result.error)throw new Problem(result.error.status===429?429:400,result.error.status===429?"Authentication is rate limited. Try again later.":rawId==="signin"?"Sign-in failed. Check your credentials and email confirmation.":"We could not create this account. Check the details and try again.");
       return json({confirmation:!result.data.session});
     }
     const user=await actor();
@@ -95,7 +97,7 @@ export async function POST(req:Request,{params}:Context){
     }
     if(action==="clusters"){
       const ids=z.array(idSchema).min(2).max(30).parse(await req.json());
-      const records=dbResult(await db.from("reports").select("data").eq("visible",true).in("id",ids))??[];
+      const records=dbResult(await db.from("reports").select("data").eq("visible",true).in("id",ids).order("id"))??[];
       if(records.length<2)throw new Problem(400,"Select at least two published reports.");
       return json(await gemini("cluster",z.object({summary:z.string().max(600)}),records.map(r=>({title:r.data.analysis.title,category:r.data.analysis.category,status:r.data.status})),[],user.id));
     }
@@ -173,6 +175,10 @@ export async function POST(req:Request,{params}:Context){
         report.status="Review pending";
       }else{report.additions=[...report.additions??[],media(id,name)];}
       report.timeline.push({date,status:report.status,note:note||(operation==="restore"?"Restoration evidence is awaiting human review.":"Reporter added a photograph.")});
+    }else if(operation==="note"){
+      if(!canPostProgress(report,user))throw new Problem(403,"Only the assigned authority can add a note while work is active.");
+      const {note}=z.object({note:z.string().trim().min(3).max(500)}).parse(await req.json());
+      report.timeline.push({date,status:report.status,note});
     }else if(operation==="update"){
       const {status,note}=z.object({status:z.enum(statuses),note:z.string().trim().min(3).max(500)}).parse(await req.json());
       if(!canMove(report,status,user))throw new Problem(403,"Your role, or this report’s current status, does not allow that update.");
@@ -185,7 +191,7 @@ export async function POST(req:Request,{params}:Context){
     try{
       if(newPath&&newImage)await upload(newPath,newImage);
       const updated=dbResult(await db.from("reports").update({data:report,status:report.status,version:version+1}).eq("id",id).eq("version",version).eq("visible",true).select("id").maybeSingle());
-      if(!updated)throw new Problem(409,"Someone updated this report. Reload it and try again.");
+      if(!updated)throw new Problem(409,"Someone updated this report. Review the latest entry and try again.");
     }catch(error){if(newPath)await db.storage.from("reportit-evidence").remove([newPath]);throw error;}
     return json(report);
   }catch(error){return fail(error);}

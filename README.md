@@ -12,14 +12,14 @@ Copy-Item .env.example .env.local
 npm run dev
 ```
 
-Open http://localhost:3000. `DEMO_MODE=true` enables explicitly labelled sample Gemini outputs and saves changes in the current browser. Open the same origin and browser profile to recover them. Load a synthetic sample via **Report an issue**, select **Use example location**, then publish. Switch between demo citizen, authority, and reviewer in the dashboards. On the authority desk, acknowledge, start work, and submit the example restoration. The reviewer account confirms closure. Clearing site data resets the demo. OSM map tiles require an internet connection, and the report list stays usable when tiles fail.
+Open http://localhost:3000. The Udaipur map is the homepage. Zoom out or use **Activity** to see severity-weighted unresolved hotspots, then use photo clusters and incident stories at closer zoom. `DEMO_MODE=true` enables labelled example Gemini outputs and saves changes in the current browser. Use the same origin and browser profile to recover them. Choose **Report an issue**, **Use synthetic sample**, and **Use example location** to test publication. Switch between demo citizen, authority and reviewer via the account menu. Clearing site data resets the demo. OpenStreetMap tiles need internet access. Search and the report list remain usable when tiles fail.
 
 ## Connected mode on free services
 
-1. Create a **Supabase Free** project and link it. Enable email/password auth, configure the Site URL and allowed redirects to the Vercel or local domain. Confirm that any signup testing fits the project's email rate limits. For a repeatable controlled test, provision confirmed accounts from **Authentication → Users**.
+1. Create a **Supabase Free** project and link it. Enable email/password auth, set **Authentication → URL Configuration → Site URL** to the exact Vercel or local app URL, and add only your expected redirect origins. In **Authentication → Emails → Confirm signup**, point the signup link at `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email`. Hosted default SMTP is restricted to team addresses and two emails per hour. For the ₹0 judge workflow, provision three confirmed test accounts from **Authentication → Users**. A broader email signup pilot requires a separately configured free-capacity SMTP or send hook, subject to provider terms.
 2. Apply the migrations with `npx supabase login`, `npx supabase link --project-ref YOUR_PROJECT_REF`, and `npx supabase db push`. You can also run the SQL migrations once in filename order in the Supabase SQL Editor. The migrations create the private bucket, require PostGIS and add the public report table to Realtime. Public clients can read visible public records and have zero direct write permissions. Private owner, role, rate and flag data are separate.
 3. Set `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` and server-only `SUPABASE_SECRET_KEY` from the project dashboard. A legacy `SUPABASE_SERVICE_ROLE_KEY` is supported when needed. Leave both privileged keys out of browser build variables and source control.
-4. In Google AI Studio, create an API key in a **Free** project with billing disabled. Set `GEMINI_API_KEY` and a multimodal model listed as Free for your project, such as `gemini-3-flash-preview` if available. Check current capacity in AI Studio before judging. The application caps calls and surfaces provider quota errors. An application cap does not enforce Google billing terms. Use staged or authorised evidence with free-tier processing.
+4. In Google AI Studio, create an API key in a **Free** project with billing disabled. Set `GEMINI_API_KEY` and a multimodal model listed as Free for your project, such as `gemini-3.1-flash-lite` if available. Google lists image input and structured output for that model. Check current capacity in your own project before judging. The application caps calls and surfaces provider quota errors. Use synthetic or authorised evidence with free-tier processing because Google may use submitted content for product improvement.
 5. Set `DEMO_MODE=false`, set `NEXT_PUBLIC_APP_URL` to the exact origin, and optionally add a contact address in `NOMINATIM_CONTACT` for user-initiated reverse lookup. Manual address entry works without Nominatim. Caching and the global upstream gate live in PostgreSQL. No public Nominatim autocomplete is used.
 6. Assign roles from the SQL Editor with the authenticated user IDs. Citizen accounts require no staff row. Use separate accounts for independent review.
 
@@ -39,7 +39,7 @@ Use a personal **Hobby** scope. Import the GitHub repository in Vercel and add t
 
 - Next.js App Router and React render the citizen, map, authority, issue and analytics pages. Leaflet uses attributed OpenStreetMap tiles and photographic clusters. Search is against loaded reports, not the geocoder.
 - Route handlers validate authenticated identities with Supabase Auth, enforce department assignment and reviewer permissions, and use version checks for concurrent incident transitions. Private photo objects are served only when referenced by a visible report.
-- PostgreSQL owns report persistence, duplicate idempotency, route limits and response caches. PostGIS serves proximity queries and hotspot cells. Supabase Realtime refreshes the shared report feed.
+- PostgreSQL handles report persistence, duplicate idempotency, route limits and response caches. PostGIS serves proximity queries and insight hotspot cells. The map heat layer uses the same filtered public coordinates as the photo markers. Supabase Realtime applies individual report changes with periodic snapshot reconciliation.
 - Gemini returns structured output validated by Zod. Original and restoration photos are compared by the model. A human reviewer controls the final status. JPEG re-encoding strips source metadata and generates a compact thumbnail.
 - Moderation flags go to a private database table. Authorised reviewers can dismiss flags or hide reports in the authority desk. A short-lived public photo cache may retain already served copies.
 - The demo is browser-local. Connected mode is recommended for testing cross-device updates. The feed currently caps traversal at 3,000 records. Live providers, camera capture and location accuracy should be verified on a physical device before a public pilot.
@@ -55,3 +55,15 @@ npm run test:e2e
 ```
 
 [Supabase SSR setup](https://supabase.com/docs/guides/auth/server-side/creating-a-client) · [Gemini pricing](https://ai.google.dev/gemini-api/docs/pricing) · [OSM tile policy](https://operations.osmfoundation.org/policies/tiles/) · [Nominatim policy](https://operations.osmfoundation.org/policies/nominatim/)
+
+### Connected acceptance check
+
+Run the connected suite only against a dedicated, billing-disabled judge workspace. Assign **Road maintenance** to the authority account and leave the citizen account unprivileged. Supply the test email and password for each role as environment variables named `REPORTIT_TEST_CITIZEN_EMAIL`, `REPORTIT_TEST_CITIZEN_PASSWORD`, and the corresponding `AUTHORITY` and `REVIEWER` names. Keep the values out of source control.
+
+```powershell
+$env:REPORTIT_TEST_URL = "https://your-connected-test.vercel.app"
+$env:REPORTIT_RUN_CONNECTED = "true"
+npm run test:e2e -- connected.spec.ts
+```
+
+The suite makes real Gemini calls, creates a labelled synthetic report, and checks that a separate public browser sees the persisted status and evidence. It expects Realtime updates within 12 seconds, before the reconciliation poll. For the public demo do not set the connected opt-in flag. See [architecture](docs/ARCHITECTURE.md), [implementation status](IMPLEMENTATION-STATUS.md), and the [demo and pitch](docs/DEMO.md).
