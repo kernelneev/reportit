@@ -5,7 +5,7 @@ import {ArrowLeft,Copy,Download,Flag,MapPin,Share2} from "lucide-react";
 import {Comparison,StatusTag} from "./report-card";
 import {api,useApp} from "./shell";
 import {CivicMap} from "./map";
-import {dateLabel,type Report} from "@/lib/domain";
+import {dateLabel,hasGeminiAssessment,type Report} from "@/lib/domain";
 import {asData,prepare} from "@/lib/photo";
 export function Issue({id}:{id:string}){
   const {reports,demo,actor,mine,save,loading}=useApp();
@@ -19,8 +19,8 @@ export function Issue({id}:{id:string}){
   const [busy,setBusy]=useState(false);
   const [matches,setMatches]=useState<string[]|null>(null);
   const feedReport=reports.find(r=>r.id===id);
-  useEffect(()=>{if(demo||feedReport)return;let live=true;void api<Report>("reports/"+encodeURIComponent(id)).then(r=>{if(live)setSingle(r);}).catch(()=>{if(live)setNotFound(true);});return()=>{live=false;};},[demo,id,feedReport]);
-  const r=feedReport??single;
+  useEffect(()=>{if(demo||feedReport)return;let live=true;void api<Report>("reports/"+encodeURIComponent(id)).then(r=>{if(live)setSingle(r);}).catch(()=>{if(live){setSingle(undefined);setNotFound(true);}});return()=>{live=false;};},[demo,id,feedReport]);
+  const r=feedReport??(single?.id===id?single:undefined);
   if(!r)return <div className="wrap section"><h1>{demo||notFound?"Report unavailable":"Loading report…"}</h1><p>{demo?"Reports you create in demo mode are only available in this browser.":loading?"Loading public records.":"The report may have been removed or the service may be unavailable."}</p><Link href="/map">Return to map</Link></div>;
   async function copy(text:string){try{await navigator.clipboard.writeText(text);setMessage("Copied.");}catch{setMessage("Clipboard unavailable. Select and copy the text directly.");}}
   async function poster(report:Report){
@@ -53,7 +53,7 @@ export function Issue({id}:{id:string}){
   }
   return <article className="wrap section"><Link className="back-link" href="/map"><ArrowLeft size={16}/> Back to map</Link><div className="issue-grid"><div><p className="city-label">{r.id} {r.demo&&" · Synthetic demo"}</p><h1>{r.analysis.title}</h1><div className="actions"><StatusTag status={r.status}/><span>{r.analysis.category} · {r.analysis.severity.toLowerCase()} visual severity</span></div><img className="issue-photo" src={r.image} alt={"Original evidence: "+r.analysis.title}/><div className="actions"><button className="button secondary" onClick={()=>void copy(location.href)}><Copy size={16}/> Copy link</button><button className="button secondary" onClick={async()=>{if(navigator.share){try{await navigator.share({title:r.analysis.title,url:location.href});}catch{}}else await copy(location.href);}}><Share2 size={16}/> Share</button><button className="button secondary" onClick={()=>void poster(r)}><Download size={16}/> Download poster</button></div>
     <h2>What was reported</h2><p>{r.analysis.publicPost}</p><p>{r.analysis.recommendedAction}</p><details><summary>Visible evidence and limitations</summary><ul>{[...r.analysis.visibleEvidence,...r.analysis.limitations].map((s,i)=><li key={i}>{s}</li>)}</ul><p>{r.analysis.severityReason}</p>{r.analysis.hindiSummary&&<p lang="hi">{r.analysis.hindiSummary}</p>}</details>
-    {r.restoration&&<section className="issue-section"><h2>Restoration evidence</h2><Comparison before={r.image} after={r.restoration.image}/><p>{r.restoration.note}</p><p>Human review: {r.restoration.review}. {r.demo?"Example assessment": "Gemini advisory assessment"}: {r.restoration.assessment.assessment.replaceAll("_"," ").toLowerCase()}.</p>{r.resolvedAt&&<p>Resolved {dateLabel(r.resolvedAt)} · {r.authority} demonstration team</p>}</section>}
+    {r.restoration&&<section className="issue-section"><h2>Restoration evidence</h2><Comparison before={r.image} after={r.restoration.image}/><p>{r.restoration.note}</p><p>Human review: {r.restoration.review}. {hasGeminiAssessment(r)?"Gemini advisory assessment":"Example assessment"}: {r.restoration.assessment.assessment.replaceAll("_"," ").toLowerCase()}.</p>{r.resolvedAt&&<p>Resolved {dateLabel(r.resolvedAt)} · {r.authority} internal queue</p>}</section>}
     {!!r.additions?.length&&<div className="photo-strip">{r.additions.map((src,i)=><img key={src} src={src} alt={"Additional evidence "+(i+1)}/>)}</div>}
     {!!r.related.length&&<div><h3>Related reports</h3>{r.related.map(id=><p key={id}><Link href={"/issues/"+id}>{id}</Link></p>)}</div>}
     {!demo&&actor&&<div className="issue-section"><button className="button secondary" disabled={busy} onClick={async()=>{setBusy(true);setMessage("");try{setMatches((await api<{matches:string[]}>("reports/"+r.id+"/duplicates",{})).matches);}catch(e){setMessage((e as Error).message);}finally{setBusy(false);}}}>Check for similar reports with Gemini</button>{matches&&(matches.length?<ul>{matches.map(id=><li key={id}><Link href={"/issues/"+id}>{id}</Link></li>)}</ul>:<p role="status">No suggested matches nearby.</p>)}</div>}

@@ -3,8 +3,9 @@ export const categories = ["Waste","Roads","Manholes","Drainage","Water supply",
 export const severities = ["LOW","MEDIUM","HIGH","CRITICAL"] as const;
 export const statuses = ["Reported","Acknowledged","In progress","Review pending","Resolved","Reopened"] as const;
 export type Status = typeof statuses[number];
-export type Role = "citizen" | "authority" | "reviewer";
-export type Actor = {id:string; role:Role; authority?:string};
+export type Role = "citizen" | "authority" | "reviewer" | "administrator";
+export type Actor = {id:string; role:Role; authority?:string; displayName?:string; demonstration?:boolean};
+export const canModerate=(actor:Actor)=>actor.role==="reviewer"||actor.role==="administrator";
 export const center:[number,number] = [24.5854,73.7125];
 export const departments:Record<typeof categories[number],string> = {Waste:"Sanitation",Roads:"Road maintenance",Manholes:"Municipal engineering",Drainage:"Drainage and sewage","Water supply":"Water supply",Footpaths:"Urban development","Street lighting":"Street lighting","Lake pollution":"Environmental maintenance","Public infrastructure":"Municipal engineering",Other:"Municipal engineering"};
 export const idSchema = z.string().regex(/^[a-zA-Z0-9-]{1,48}$/);
@@ -17,7 +18,8 @@ export type Analysis=z.infer<typeof analysisSchema>;
 export type Assessment=z.infer<typeof assessmentSchema>;
 export type Location=z.infer<typeof locationSchema>;
 export type Activity={status:Status; note:string; date:string};
-export type Report={id:string; analysis:Analysis; location:Location; image:string; thumb:string; authority:string; status:Status; createdAt:string; resolvedAt?:string; timeline:Activity[]; demo:boolean; related:string[]; restoration?:{image:string; assessment:Assessment; note:string; review:"pending"|"approved"|"rejected"}; additions?:string[]};
+export type Report={id:string; analysis:Analysis; location:Location; image:string; thumb:string; authority:string; status:Status; createdAt:string; resolvedAt?:string; timeline:Activity[]; demo:boolean; aiSource?:"gemini"|"example"; related:string[]; restoration?:{image:string; assessment:Assessment; note:string; review:"pending"|"approved"|"rejected"}; additions?:string[]};
+export const hasGeminiAssessment=(report:Report)=>report.aiSource==="gemini"||(!report.demo&&report.aiSource!=="example");
 export const transitions:Partial<Record<Status,Status[]>> = {Reported:["Acknowledged"],Acknowledged:["In progress"],"In progress":["Review pending"],"Review pending":["Resolved","In progress"],Resolved:["Reopened"],Reopened:["Acknowledged"]};
 export function canMove(report:Pick<Report,"status"|"authority"|"restoration">, target:Status, actor:Actor, hasEvidence=false) {
   if(!transitions[report.status]?.includes(target)) return false;

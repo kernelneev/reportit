@@ -2,7 +2,7 @@
 
 See it. Report it. Get it fixed. ReportIt is an independent Udaipur civic reporting prototype for the Google Cloud Community Days Udaipur 2026 Local Impact track. It creates public incident records and internal inspection requests. Government delivery is outside the project scope.
 
-[Open the public demonstration](https://reportit-udaipur.vercel.app/)
+[Connected judge workspace](https://reportit-udaipur-live.vercel.app/) · [Browser-local demo](https://reportit-udaipur.vercel.app/) · [Deployment guide](DEPLOYMENT.md) · [Test report](TEST_REPORT.md)
 
 ## Run the zero-cost demo
 
@@ -18,12 +18,12 @@ Open http://localhost:3000. The Udaipur map is the homepage. Zoom out or use **A
 
 ## Connected mode on free services
 
-1. Create a **Supabase Free** project and link it. Enable email/password auth, set **Authentication → URL Configuration → Site URL** to the exact Vercel or local app URL, and add only your expected redirect origins. In **Authentication → Emails → Confirm signup**, point the signup link at `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email`. Hosted default SMTP is restricted to team addresses and two emails per hour. For the ₹0 judge workflow, provision three confirmed test accounts from **Authentication → Users**. A broader email signup pilot requires a separately configured free-capacity SMTP or send hook, subject to provider terms.
+1. Create a **Supabase Free** project and link it. Enable email/password auth and configure only the exact production and development callback URLs. For the ₹0 judge workflow, provision separate confirmed test accounts using the [owner-only script](DEPLOYMENT.md#judge-accounts-and-sample-records). Hosted default SMTP is restricted. Public email signup and Google OAuth are optional and require provider setup before enabling their flags.
 2. Apply the migrations with `npx supabase login`, `npx supabase link --project-ref YOUR_PROJECT_REF`, and `npx supabase db push`. You can also run the SQL migrations once in filename order in the Supabase SQL Editor. The migrations create the private bucket, require PostGIS and add the public report table to Realtime. Public clients can read visible public records and have zero direct write permissions. Private owner, role, rate and flag data are separate.
 3. Set `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` and server-only `SUPABASE_SECRET_KEY` from the project dashboard. A legacy `SUPABASE_SERVICE_ROLE_KEY` is supported when needed. Leave both privileged keys out of browser build variables and source control.
 4. In Google AI Studio, create an API key in a **Free** project with billing disabled. Set `GEMINI_API_KEY` and a multimodal model listed as Free for your project, such as `gemini-3.1-flash-lite` if available. Google lists image input and structured output for that model. Check current capacity in your own project before judging. The application caps calls and surfaces provider quota errors. Use synthetic or authorised evidence with free-tier processing because Google may use submitted content for product improvement.
 5. Set `DEMO_MODE=false`, set `NEXT_PUBLIC_APP_URL` to the exact origin, and optionally add a contact address in `NOMINATIM_CONTACT` for user-initiated reverse lookup. Manual address entry works without Nominatim. Caching and the global upstream gate live in PostgreSQL. No public Nominatim autocomplete is used.
-6. Assign roles from the SQL Editor with the authenticated user IDs. Citizen accounts require no staff row. Use separate accounts for independent review.
+6. Assign staff roles from the SQL Editor or run the judge provisioner. Citizen accounts require no staff row. Use separate accounts for independent review. An administrator can moderate and does not inherit review or authority privileges.
 
 ```sql
 insert into public.staff(uid,role,authority) values
@@ -31,7 +31,7 @@ insert into public.staff(uid,role,authority) values
   ('REVIEWER_USER_UUID','reviewer',null);
 ```
 
-To seed synthetic data into a dedicated connected judge project, set `REPORTIT_ALLOW_SYNTHETIC_SEED=true` in your shell and run `npm run seed`. Synthetic seed rows can be explored publicly. Use a new uploaded report for connected restoration because seeded photos are bundled fixtures. Keep seeded records out of genuine civic datasets.
+To seed synthetic data into a dedicated connected judge project, set `$env:REPORTIT_ALLOW_SYNTHETIC_SEED = "true"` in PowerShell and run `npm run seed`. Synthetic seed rows can be explored publicly. Use a new uploaded report for connected restoration because seeded photos are bundled fixtures. Keep seeded records out of genuine civic datasets.
 
 ## Deploy on Vercel Hobby
 

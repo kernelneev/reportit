@@ -1,8 +1,9 @@
 import {randomUUID} from "node:crypto";
 import {NextResponse as Response} from "next/server";
 import {z} from "zod";
+import {configuredOrigin} from "@/lib/auth-flow";
 import {actor,cache,dbResult,demoMode,digest,download,gemini,photograph,Problem,rowFor,service,session,slot,upload} from "@/lib/server";
-import {analysisSchema,assessmentSchema,canMove,canPostProgress,departments,editSchema,idSchema,locationSchema,statuses,type Report} from "@/lib/domain";
+import {analysisSchema,assessmentSchema,canModerate,canMove,canPostProgress,departments,editSchema,idSchema,locationSchema,statuses,type Report} from "@/lib/domain";
 export const runtime="nodejs";
 export const maxDuration=60;
 type Context={params:Promise<{segments:string[]}>};
@@ -10,20 +11,36 @@ const json=(data:unknown,status=200)=>Response.json(data,{status,headers:{"Cache
 function fail(error:unknown){
   if(error instanceof Problem) return json({error:error.message},error.status);
   if(error instanceof z.ZodError||error instanceof SyntaxError) return json({error:"Check the submitted fields and try again."},400);
-  console.error(error);return json({error:"ReportIt could not finish this request."},500);
+  console.error("ReportIt request failed",error instanceof Error?error.name:"unknown");
+  return json({error:"ReportIt could not finish this request."},500);
 }
 const media=(id:string,name:string)=>"/api/media/"+id+"/"+name;
 async function nearest(location:{lat:number;lng:number},radius=220){
   return (dbResult(await service().rpc("nearby_reports",{p_lat:location.lat,p_lng:location.lng,p_radius:radius})) as {data:Report}[]).map(r=>r.data);
 }
 const findPhoto=(report:Report)=>report.image.startsWith("/api/media/")?download(report.id+"/"+report.image.split("/").at(-1)):Promise.resolve(undefined);
+async function ownDuplicate(owner:string,signature:string,location:z.infer<typeof locationSchema>){
+  const existing=dbResult(await service().from("report_private").select("id").eq("owner",owner).eq("digest",signature).maybeSingle());
+  if(!existing)return null;
+  const found=dbResult(await service().from("reports").select("data").eq("id",existing.id).eq("visible",true).maybeSingle());
+  const report=found?.data as Report|undefined;
+  if(!report||report.location.lat!==location.lat||report.location.lng!==location.lng)
+    throw new Problem(409,"This photograph has already been used for a report. Choose a new photo for a different incident.");
+  return report;
+}
 export async function GET(req:Request,{params}:Context){
   try{
     if(demoMode()) throw new Problem(404,"This endpoint is available in connected mode.");
     const [action,id,name]= (await params).segments;
-    if(action==="session") return json(await actor());
+    if(action==="session"){
+      try{return json(await actor());}
+      catch(error){
+        if(new URL(req.url).searchParams.get("optional")==="true"&&error instanceof Problem&&error.status===401)return json(null);
+        throw error;
+      }
+    }
     if(action==="moderation"){
-      if((await actor()).role!=="reviewer")throw new Problem(403,"Only reviewers can see moderation flags.");
+      if(!canModerate(await actor()))throw new Problem(403,"Moderation access is required.");
       return json(dbResult(await service().from("flags").select("id,report_id,reason,created_at").order("created_at",{ascending:false}).limit(100)));
     }
     if(action==="reports"&&id) return json((await rowFor(idSchema.parse(id))).report);
@@ -61,12 +78,14 @@ export async function POST(req:Request,{params}:Context){
     const [action,rawId,operation]=(await params).segments;
     if(action==="auth"){
       const auth=(await session()).auth;
-      if(rawId==="signout"){await auth.signOut();return json({});}
+      if(rawId==="signout"){const {error}=await auth.signOut();if(error)throw new Problem(503,"Sign-out did not finish. Try again.");return json({});}
       if(rawId!=="signup"&&rawId!=="signin")throw new Problem(404,"Unknown authentication action.");
+      if(rawId==="signup"&&process.env.REPORTIT_PUBLIC_SIGNUP!=="true")throw new Problem(403,"This workspace uses accounts provisioned by its administrator.");
       const credentials=z.object({email:z.email().max(254),password:z.string().min(8).max(128)}).parse(await req.json());
       const emailKey=digest(credentials.email.trim().toLowerCase());
       await slot("auth:"+rawId+":"+emailKey,12,900);
-      const result=rawId==="signup"?await auth.signUp(credentials):await auth.signInWithPassword(credentials);
+      const site=configuredOrigin(process.env.NEXT_PUBLIC_APP_URL);
+      const result=rawId==="signup"?await auth.signUp({...credentials,options:site?{emailRedirectTo:new URL("/auth/callback",site).href}:undefined}):await auth.signInWithPassword(credentials);
       if(result.error)throw new Problem(result.error.status===429?429:400,result.error.status===429?"Authentication is rate limited. Try again later.":rawId==="signin"?"Sign-in failed. Check your credentials and email confirmation.":"We could not create this account. Check the details and try again.");
       return json({confirmation:!result.data.session});
     }
@@ -74,7 +93,7 @@ export async function POST(req:Request,{params}:Context){
     await slot("writes:"+user.id,55,3600);
     const db=service();
     if(action==="moderation"){
-      if(user.role!=="reviewer")throw new Problem(403,"Only reviewers can moderate reports.");
+      if(!canModerate(user))throw new Problem(403,"Moderation access is required.");
       const {flag,hide}=z.object({flag:z.number().int().positive(),hide:z.boolean()}).parse(await req.json());
       dbResult(await db.rpc("review_flag",{p_flag:flag,p_hide:hide}));
       return json({});
@@ -121,18 +140,31 @@ export async function POST(req:Request,{params}:Context){
       const record=dbResult(await db.from("service_cache").select("value").eq("key",key).gt("expires",new Date().toISOString()).maybeSingle())?.value;
       if(!record||record.signature!==signature||record.user!==user.id||JSON.stringify(locationSchema.parse(record.location))!==JSON.stringify(location)||!record.analysis.isCivicIssue) throw new Problem(400,"Analyse this photo and location again before publishing.");
       const analysis={...analysisSchema.parse(record.analysis),...editSchema.parse(JSON.parse(String(form.get("edits"))))};
+      const existing=await ownDuplicate(user.id,signature,location);
+      if(existing)return json({...existing,duplicate:true});
       const relatedIds=z.array(idSchema).max(5).parse(JSON.parse(String(form.get("related")??"[]")));
       const related=relatedIds.length?(await nearest(location)).filter(r=>relatedIds.includes(r.id)).map(r=>r.id):[];
       const id="RI-"+randomUUID();
       const date=new Date().toISOString();
-      const report:Report={id,analysis,location,related,demo:false,image:media(id,"original.jpg"),thumb:media(id,"thumb.jpg"),status:"Reported",authority:departments[analysis.category],createdAt:date,timeline:[{date,status:"Reported",note:"Published and assigned to an internal ReportIt queue."}]};
+      const report:Report={id,analysis,location,related,demo:user.demonstration===true,aiSource:"gemini",image:media(id,"original.jpg"),thumb:media(id,"thumb.jpg"),status:"Reported",authority:departments[analysis.category],createdAt:date,timeline:[{date,status:"Reported",note:"Published and assigned to an internal ReportIt queue."}]};
       const paths=[id+"/original.jpg",id+"/thumb.jpg"];
       try{
         await upload(paths[0],image); await upload(paths[1],thumb);
-        const result=await db.rpc("publish_report",{p_data:report,p_owner:user.id,p_digest:signature});
-        if(result.error?.code==="23505")throw new Problem(409,"You already published this photograph.");
-        dbResult(result);
       }catch(error){await db.storage.from("reportit-evidence").remove(paths);throw error;}
+      const result=await db.rpc("publish_report",{p_data:report,p_owner:user.id,p_digest:signature});
+      if(result.error?.code==="23505"){
+        await db.storage.from("reportit-evidence").remove(paths);
+        const duplicate=await ownDuplicate(user.id,signature,location);
+        if(duplicate)return json({...duplicate,duplicate:true});
+      }
+      if(result.error){
+        // A lost database response can follow a committed transaction. Keep the
+        // evidence unless the database confirms this request did not publish it.
+        const committed=await db.from("reports").select("id").eq("id",id).maybeSingle();
+        if(!committed.error&&committed.data)return json(report,201);
+        if(!committed.error)await db.storage.from("reportit-evidence").remove(paths);
+        dbResult(result);
+      }
       return json(report,201);
     }
     if(action!=="reports"||!rawId)throw new Problem(404,"Endpoint not found.");

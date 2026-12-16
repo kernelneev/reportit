@@ -2,24 +2,25 @@
 import Link from "next/link";
 import {usePathname} from "next/navigation";
 import {createContext,useCallback,useContext,useEffect,useRef,useState} from "react";
-import {createBrowserClient} from "@supabase/ssr";
+import {createClient,type SupabaseClient} from "@supabase/supabase-js";
 import {ArrowUpRight,Camera,ChartNoAxesCombined,Check,Map as MapIcon,MapPin,Menu,UserRound} from "lucide-react";
 import {demoActor,demoReports} from "@/lib/demo";
 import {type Actor,type Report,type Role} from "@/lib/domain";
 import {liveChange,mergeChanges,type FeedChange} from "@/lib/feed";
 
 const storageKey="reportit-local-v1";
+let publicRealtime:SupabaseClient|undefined;
 export async function api<T>(path:string,data?:unknown):Promise<T>{
   const result=await fetch("/api/"+path,data===undefined?{cache:"no-store"}:data instanceof FormData?{method:"POST",body:data}:{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)});
   const value=await result.json();
   if(!result.ok)throw Error(value.error??"The request failed.");
   return value as T;
 }
-type State={demo:boolean;reports:Report[];mine:string[];actor:Actor|null;loading:boolean;live:boolean;error:string;refresh:()=>Promise<void>;save:(report:Report,own?:boolean)=>void;role:(role:Role)=>void};
+type State={demo:boolean;googleSignIn:boolean;publicSignup:boolean;reports:Report[];mine:string[];actor:Actor|null;loading:boolean;live:boolean;error:string;refresh:()=>Promise<void>;save:(report:Report,own?:boolean)=>void;role:(role:Role)=>void};
 const Context=createContext<State|null>(null);
 export function useApp(){const state=useContext(Context);if(!state)throw Error("App context missing");return state;}
 export function Brand(){return <Link className="brand" href="/"><span className="brand-mark"><MapPin size={23}/><Check size={9}/></span>Report<span>It</span></Link>;}
-export function Shell({children,demo}:{children:React.ReactNode;demo:boolean}){
+export function Shell({children,demo,googleSignIn=false,publicSignup=false}:{children:React.ReactNode;demo:boolean;googleSignIn?:boolean;publicSignup?:boolean}){
   const [reports,setReports]=useState<Report[]>(demo?demoReports:[]);
   const [mine,setMine]=useState<string[]>([]);
   const [actor,setActor]=useState<Actor|null>(demo?demoActor("citizen"):null);
@@ -59,7 +60,7 @@ export function Shell({children,demo}:{children:React.ReactNode;demo:boolean}){
       return;
     }
     const feed=reconcile();
-    const user=await api<Actor>("session").catch(()=>null);
+    const user=await api<Actor|null>("session?optional=true").catch(()=>null);
     setActor(user);
     if(user){const rows=await api<Report[]>("mine").catch(()=>[]);setMine(rows.map(row=>row.id));}
     else setMine([]);
@@ -70,11 +71,11 @@ export function Shell({children,demo}:{children:React.ReactNode;demo:boolean}){
     if(demo){const sync=(event:StorageEvent)=>{if(event.key===storageKey)void refresh();};window.addEventListener("storage",sync);return ()=>{clearTimeout(task);window.removeEventListener("storage",sync);};}
     const url=process.env.NEXT_PUBLIC_SUPABASE_URL,key=process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
     if(!url||!key)return ()=>clearTimeout(task);
-    const supabase=createBrowserClient(url,key);
+    const supabase=publicRealtime??=createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
     let timer:ReturnType<typeof setTimeout>;
     let connected=false;
     const queueReconcile=()=>{clearTimeout(timer);timer=setTimeout(()=>void reconcile(),300);};
-    const channel=supabase.channel("public-reportit-feed").on("postgres_changes",{event:"*",schema:"public",table:"reports"},event=>{
+    const channel=supabase.channel("public-reportit-feed-"+crypto.randomUUID()).on("postgres_changes",{event:"*",schema:"public",table:"reports"},event=>{
       const change=liveChange(event);
       if(!change){queueReconcile();return;}
       reconciliation.current?.changes.set(change.id,change);
@@ -100,7 +101,7 @@ export function Shell({children,demo}:{children:React.ReactNode;demo:boolean}){
     else{setReports(rows=>mergeChanges(rows,[{id:report.id,report}]));if(own)setMine(ids);}
   }
   function role(next:Role){if(demo){sessionStorage.setItem("reportit-demo-role",next);setActor(demoActor(next));}}
-  return <Context.Provider value={{demo,reports,mine,actor,loading,live,error,refresh,save,role}}>
+  return <Context.Provider value={{demo,googleSignIn:googleSignIn&&!demo,publicSignup:publicSignup&&!demo,reports,mine,actor,loading,live,error,refresh,save,role}}>
     <a className="skip" href="#main">Skip to content</a>
     {!mapHome&&<header className="top"><div className="nav-inner"><Brand/><nav className={menu?"nav-links open":"nav-links"} aria-label="Main navigation">
       <Link href="/" onClick={()=>setMenu(false)}><MapIcon size={16}/> Live map</Link>

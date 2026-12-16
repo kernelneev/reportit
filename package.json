@@ -11,7 +11,9 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "seed": "node --env-file=.env.local --import tsx scripts/seed.ts",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "judge:provision": "node --env-file=.env.local --import tsx scripts/provision-judge.ts",
+    "test:gemini": "node --env-file=.env.local --import tsx scripts/verify-gemini.ts"
   },
   "keywords": [],
   "author": "",

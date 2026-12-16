@@ -47,6 +47,7 @@ export function ExploreMap(){
   const focusReport=useMemo(()=>focusSource,[focusSource?.id,focusSource?.location.lat,focusSource?.location.lng]); // eslint-disable-line react-hooks/exhaustive-deps
   const stats=useMemo(()=>overviewStats(reports),[reports]);
   const heat=showActivity(layer,zoom);
+  const sampleOnly=filtered.length>0&&filtered.every(report=>report.demo);
   const story=useMemo(()=>selected?(storyIds.length?storyIds.flatMap(id=>rowsById.get(id)??[]):nearbyStories(selected,filtered)):[],[selected,storyIds,rowsById,filtered]);
   const applied=Object.values(filters).filter(Boolean).length+Number(!!point);
   const closePanel=useCallback(()=>{setSelection("");setFocusId("");setClusterIds([]);setStoryIds([]);},[]);
@@ -120,10 +121,10 @@ export function ExploreMap(){
     <div className="discovery-bottom">
       <div className="civic-summary">
         <button type="button" className="stats-toggle" aria-label="City pulse statistics" aria-expanded={statsOpen} aria-controls="city-stats" onClick={()=>setStatsOpen(!statsOpen)}><span className="stats-icon"><ChartNoAxesCombined size={18}/></span><span><strong>City pulse</strong><small>{stats.open} open · {stats.resolved} resolved</small></span><ChevronDown size={16}/></button>
-        {statsOpen&&<div className="stats-body" id="city-stats"><dl>{[[stats.total,"Total"],[stats.open,"Open"],[stats.resolved,"Resolved"],[stats.rate+"%","Resolution rate"]].map(([value,label])=><div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl><p>{demo?"Synthetic demo dataset":"Loaded public reports"} </p><Link href="/analytics">See city insights <ArrowUpRight size={14}/></Link></div>}
+        {statsOpen&&<div className="stats-body" id="city-stats"><dl>{[[stats.total,"Total"],[stats.open,"Open"],[stats.resolved,"Resolved"],[stats.rate+"%","Resolution rate"]].map(([value,label])=><div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl><p>{demo||sampleOnly?"Illustrative dataset":"Loaded public reports"} </p><Link href="/analytics">See city insights <ArrowUpRight size={14}/></Link></div>}
       </div>
       <div className="discovery-legend">
-        {heat?<div className="heat-legend"><span>Unresolved activity</span><i/><small>Lower to higher · severity weighted</small></div>:<><button className="button secondary" aria-expanded={legendOpen} onClick={()=>setLegendOpen(!legendOpen)}>Map key <ChevronDown size={14}/></button>{legendOpen&&<div className="status-key">{statuses.map(status=><span key={status}><i style={{background:statusAppearance[status].color}}/>{statusAppearance[status].label}</span>)}</div>}</>}
+        {heat?<div className="heat-legend"><span>Unresolved activity</span><i/><small>Lower to higher · severity weighted{sampleOnly?" · Illustrative":""}</small></div>:<><button className="button secondary" aria-expanded={legendOpen} onClick={()=>setLegendOpen(!legendOpen)}>Map key <ChevronDown size={14}/></button>{legendOpen&&<div className="status-key">{statuses.map(status=><span key={status}><i style={{background:statusAppearance[status].color}}/>{statusAppearance[status].label}</span>)}</div>}</>}
       </div>
       <Link className="discovery-report button primary" href="/report"><Camera size={21}/> Report an issue</Link>
     </div>

@@ -1,12 +1,13 @@
-# Phase 2 checklist
+# Phase 3 release checklist
 
-- [x] Audit the clean Phase 1 baseline and run its build and tests.
-- [x] Put the map on the homepage and preserve the product overview under About.
-- [x] Add severity-weighted activity, photo clusters, marker previews, area galleries, and incident stories.
-- [x] Keep search, filters, map content and galleries in sync. Add city statistics, mobile controls and tactile story navigation.
-- [x] Preserve camera/upload reporting, human resolution, analytics and shareable report pages.
-- [x] Add authority queue search, status-independent progress notes, signup confirmation and incremental report feed updates.
-- [x] Expand the labelled synthetic dataset with category-specific evidence.
-- [x] Add browser, data and permission checks and an opt-in connected test.
-- [ ] Configure a Supabase Free and Gemini free-tier judge workspace and run the opt-in connected test.
-- [ ] Verify native camera capture on a physical phone.
+- [x] Audit the existing repository and verify the prior public demo.
+- [x] Confirm the approved Supabase and Gemini projects are on their free tiers.
+- [x] Apply the schema, verify PostgreSQL/PostGIS, insert the illustrative data and provision separate judge identities.
+- [x] Configure the precise production and local Supabase authentication callback URLs.
+- [x] Verify real Gemini with six named civic image categories, an unrecognisable image and a before-and-after comparison.
+- [x] Add optional Google PKCE sign-in, fixed redirect handling, independent administrator permissions and safer duplicate publication.
+- [x] Test desktop, tablet and mobile layout at the five specified sizes.
+- [x] Complete the end-to-end connected browser acceptance tests locally.
+- [ ] Deploy to the independent connected Vercel Hobby alias and smoke-test that production alias.
+- [ ] Test email delivery and Google OAuth once approved providers are configured.
+- [ ] Test native camera capture and location accuracy on physical mobile hardware.

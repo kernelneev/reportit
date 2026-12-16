@@ -138,3 +138,4 @@
   .story-content h2,.area-gallery h2{font-size:1.28rem}.gallery-card>img{height:65px}
 }
 @media(max-width:350px){.discovery-chips button svg{display:none}.discovery-account{right:0}.discovery-chips{padding-right:72px}.discovery-chips button{padding:0 5px}.discovery-searchbar .brand{font-size:.89rem}.discovery-report.button{font-size:.77rem}}
+.discovery-panel h2[tabindex="-1"]:focus{outline:none}

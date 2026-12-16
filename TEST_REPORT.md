@@ -1,0 +1,26 @@
+# ReportIt Phase 3 test report
+
+## Baseline and integration
+
+- Phase 2 demo alias returned HTTPS 200 and opened into the Udaipur map. The baseline Vercel project had only demo mode configured.
+- Applied all three SQL migrations in one transaction to the approved Supabase Free project. A live service call could read the staff schema and verified that the Storage bucket is private. A live anonymous call could read visible reports and received SQLSTATE 42501 for staff access. The hosted PostGIS hotspot RPC ran successfully. Provisioned four independent judge identities and seeded the illustrative public feed.
+- Gemini 3.1 Flash-Lite responded using the existing key from the project shown as Free tier. The real synthetic-image suite passed all six classifications: waste, pothole, water-filled pothole, open manhole, drainage overflow and damaged footpath. It declined a blank image. An original/restoration comparison returned a schema-validated visible-improvement result.
+- Ran the five-size browser layout check against the connected application. It passed at 360×800, 390×844, 768×1024, 1280×800 and 1920×1080. The test checked the map attribution, story, reporting button and geolocation control for visibility and overlap. Captured and inspected desktop and mobile renders. Physical camera capture was not tested.
+- Live SQL confirmed the PostGIS extension, both expected indexes, five foreign keys, RLS on reports and staff, denied direct writes, four restrictive evidence policies, the private bucket and Realtime publication.
+- Both connected browser tests passed locally. The full test verified password sign-in and session persistence, structured Gemini output through the form, publication, duplicate replay, a separate browser observing the new marker, forced WebSocket reconnect, protected status updates, a progress note, real Gemini restoration, human approval, public photo loading, EXIF stripping and sign-out. The administrator test verified restricted database writes and Storage listing.
+- Type checking, zero-warning lint, ten unit tests, dependency audit and the production build passed. The local demo suite and five-size layout check passed.
+
+## Bugs discovered and fixed
+
+- Retried publication could create concurrent Storage uploads or report a conflict after a successful write. The API now returns an existing report for identical evidence and coordinates, keeps evidence if commit status is uncertain, and distinguishes a duplicate in the UI.
+- The app could announce zero report totals while the feed was loading. Analytics now shows a loading state without fabricated zero totals. Connected statistics explicitly mark illustrative records.
+- One real upload attempt returned a transient error. Photo upload now retries the same bytes once at the same request-specific path for transient failures. A separate confirmed status read protects photos if the publish response is interrupted.
+- A delayed device location result could overwrite a manual pin. Explicit location changes now invalidate older requests.
+- Stock Free SMTP does not support editing confirmation templates. The app now supports the standard PKCE callback with a fixed destination, separately from optional custom token-hash confirmation and Google OAuth. The judge deployment uses provisioned email/password accounts.
+- Anonymous browser sessions previously made a protected identity check that emitted an expected 401 in the console. The optional profile query now returns null for anonymous browsing while the protected API continues returning 401. The public Realtime client is reused without browser auth storage.
+- Connected acceptance test failures initially came from overly broad selectors for wrapped form controls, a missing multipart body in the browser driver’s request metadata, and an ambiguous photo marker/list-card selector. The test now exercises the actual image input, replays the test-only captured FormData, and uses the exact results panel.
+- Notes could be edited while the prior authority action was saving, and the completed action could clear that input. The note field is disabled until the current action finishes.
+
+## Scope limits
+
+The connected judge workspace contains synthetic samples, and the browser-local demo continues to use example AI. Neither represents government participation or sends external complaints. Google OAuth and self-service email delivery are provider-dependent and remain disabled. A physical phone is still needed for native camera, accuracy of device geolocation and real touch behavior in the field. Gemini outputs are advisory. Free quotas and public map tile availability can vary.
