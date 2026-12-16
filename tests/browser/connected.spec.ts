@@ -23,6 +23,7 @@ async function signIn(context:BrowserContext,role:string){
   await page.getByLabel("Email",{exact:true}).fill(email);
   await page.getByLabel("Password",{exact:true}).fill(password);
   await page.getByRole("button",{name:"Sign in",exact:true}).click();
+  await page.evaluate(()=>{const input=document.querySelector<HTMLInputElement>('input[name="password"]');if(input)input.value="";});
   await expect(page.getByRole("button",{name:"Sign out",exact:true})).toBeVisible({timeout:15000});
   expect((await (await context.request.get("/api/session")).json()).role).toBe(role.toLowerCase());
   return page;

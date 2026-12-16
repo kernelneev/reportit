@@ -16,7 +16,7 @@ export async function api<T>(path:string,data?:unknown):Promise<T>{
   if(!result.ok)throw Error(value.error??"The request failed.");
   return value as T;
 }
-type State={demo:boolean;googleSignIn:boolean;publicSignup:boolean;reports:Report[];mine:string[];actor:Actor|null;loading:boolean;live:boolean;error:string;refresh:()=>Promise<void>;save:(report:Report,own?:boolean)=>void;role:(role:Role)=>void};
+type State={demo:boolean;googleSignIn:boolean;publicSignup:boolean;reports:Report[];mine:string[];actor:Actor|null;loading:boolean;live:boolean;error:string;refresh:()=>Promise<void>;acceptSession:(actor:Actor|null)=>void;save:(report:Report,own?:boolean)=>void;role:(role:Role)=>void};
 const Context=createContext<State|null>(null);
 export function useApp(){const state=useContext(Context);if(!state)throw Error("App context missing");return state;}
 export function Brand(){return <Link className="brand" href="/"><span className="brand-mark"><MapPin size={23}/><Check size={9}/></span>Report<span>It</span></Link>;}
@@ -30,6 +30,14 @@ export function Shell({children,demo,googleSignIn=false,publicSignup=false}:{chi
   const [menu,setMenu]=useState(false);
   const path=usePathname();
   const mapHome=path==="/"||path==="/map";
+  const sessionRevision=useRef(0);
+  const acceptSession=useCallback((user:Actor|null)=>{
+    const revision=++sessionRevision.current;
+    setActor(user);setMine([]);
+    if(user?.role==="citizen")void api<Report[]>("mine").then(rows=>{
+      if(revision===sessionRevision.current)setMine(rows.map(row=>row.id));
+    }).catch(()=>{});
+  },[]);
   const reconciliation=useRef<{changes:Map<string,FeedChange>;done:Promise<void>}|null>(null);
   const reconcile=useCallback(()=>{
     if(reconciliation.current)return reconciliation.current.done;
@@ -59,13 +67,13 @@ export function Shell({children,demo,googleSignIn=false,publicSignup=false}:{chi
       }catch{setError("The local demo data could not be read.");}
       return;
     }
-    const feed=reconcile();
-    const user=await api<Actor|null>("session?optional=true").catch(()=>null);
-    setActor(user);
-    if(user){const rows=await api<Report[]>("mine").catch(()=>[]);setMine(rows.map(row=>row.id));}
-    else setMine([]);
-    await feed;
-  },[demo,reconcile]);
+    const revision=++sessionRevision.current;
+    void reconcile();
+    try{
+      const user=await api<Actor|null>("session?optional=true");
+      if(revision===sessionRevision.current)acceptSession(user);
+    }catch{/* A connection error does not prove that the current session has ended. */}
+  },[acceptSession,demo,reconcile]);
   useEffect(()=>{
     const task=setTimeout(()=>void refresh(),0);
     if(demo){const sync=(event:StorageEvent)=>{if(event.key===storageKey)void refresh();};window.addEventListener("storage",sync);return ()=>{clearTimeout(task);window.removeEventListener("storage",sync);};}
@@ -101,7 +109,7 @@ export function Shell({children,demo,googleSignIn=false,publicSignup=false}:{chi
     else{setReports(rows=>mergeChanges(rows,[{id:report.id,report}]));if(own)setMine(ids);}
   }
   function role(next:Role){if(demo){sessionStorage.setItem("reportit-demo-role",next);setActor(demoActor(next));}}
-  return <Context.Provider value={{demo,googleSignIn:googleSignIn&&!demo,publicSignup:publicSignup&&!demo,reports,mine,actor,loading,live,error,refresh,save,role}}>
+  return <Context.Provider value={{demo,googleSignIn:googleSignIn&&!demo,publicSignup:publicSignup&&!demo,reports,mine,actor,loading,live,error,refresh,acceptSession,save,role}}>
     <a className="skip" href="#main">Skip to content</a>
     {!mapHome&&<header className="top"><div className="nav-inner"><Brand/><nav className={menu?"nav-links open":"nav-links"} aria-label="Main navigation">
       <Link href="/" onClick={()=>setMenu(false)}><MapIcon size={16}/> Live map</Link>

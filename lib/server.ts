@@ -1,7 +1,7 @@
 import {createHash} from "node:crypto";
 import {cookies} from "next/headers";
 import {createServerClient} from "@supabase/ssr";
-import {createClient} from "@supabase/supabase-js";
+import {createClient,type User} from "@supabase/supabase-js";
 import sharp from "sharp";
 import {z} from "zod";
 import {GoogleGenAI} from "@google/genai";
@@ -28,6 +28,9 @@ export async function session(){
 export async function actor():Promise<Actor>{
   const {data:{user}}=await (await session()).auth.getUser();
   if(!user) throw new Problem(401,"Sign in to continue.");
+  return actorProfile(user);
+}
+export async function actorProfile(user:User):Promise<Actor>{
   const staff=dbResult(await service().from("staff").select("role,authority,is_demo").eq("uid",user.id).maybeSingle());
   const displayName=z.string().trim().min(1).max(80).safeParse(user.user_metadata?.full_name);
   return {id:user.id,role:staff?.role??"citizen",authority:staff?.authority??undefined,

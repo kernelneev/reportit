@@ -68,4 +68,4 @@ $env:REPORTIT_RUN_CONNECTED = "true"
 npm run test:e2e -- connected.spec.ts
 ```
 
-The suite makes real Gemini calls, creates a labelled synthetic report, and checks that a separate public browser sees the persisted status and evidence. It expects Realtime updates within 12 seconds, before the reconciliation poll. For the public demo do not set the connected opt-in flag. See [architecture](docs/ARCHITECTURE.md), [implementation status](IMPLEMENTATION-STATUS.md), and the [demo and pitch](docs/DEMO.md).
+The suite makes real Gemini calls, creates a labelled synthetic report, and checks that a separate public browser sees the persisted status and evidence before the reconciliation poll. It also forces a Realtime reconnect. For the public demo leave the connected opt-in flag unset. See [architecture](docs/ARCHITECTURE.md), [implementation status](IMPLEMENTATION_STATUS.md), and the [demo and pitch](docs/DEMO.md).

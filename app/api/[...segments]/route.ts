@@ -2,7 +2,7 @@ import {randomUUID} from "node:crypto";
 import {NextResponse as Response} from "next/server";
 import {z} from "zod";
 import {configuredOrigin} from "@/lib/auth-flow";
-import {actor,cache,dbResult,demoMode,digest,download,gemini,photograph,Problem,rowFor,service,session,slot,upload} from "@/lib/server";
+import {actor,actorProfile,cache,dbResult,demoMode,digest,download,gemini,photograph,Problem,rowFor,service,session,slot,upload} from "@/lib/server";
 import {analysisSchema,assessmentSchema,canModerate,canMove,canPostProgress,departments,editSchema,idSchema,locationSchema,statuses,type Report} from "@/lib/domain";
 export const runtime="nodejs";
 export const maxDuration=60;
@@ -87,7 +87,8 @@ export async function POST(req:Request,{params}:Context){
       const site=configuredOrigin(process.env.NEXT_PUBLIC_APP_URL);
       const result=rawId==="signup"?await auth.signUp({...credentials,options:site?{emailRedirectTo:new URL("/auth/callback",site).href}:undefined}):await auth.signInWithPassword(credentials);
       if(result.error)throw new Problem(result.error.status===429?429:400,result.error.status===429?"Authentication is rate limited. Try again later.":rawId==="signin"?"Sign-in failed. Check your credentials and email confirmation.":"We could not create this account. Check the details and try again.");
-      return json({confirmation:!result.data.session});
+      const signedIn=result.data.session&&result.data.user?await actorProfile(result.data.user):null;
+      return json({confirmation:!result.data.session,actor:signedIn});
     }
     const user=await actor();
     await slot("writes:"+user.id,55,3600);

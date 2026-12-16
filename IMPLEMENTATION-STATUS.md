@@ -1,5 +1,7 @@
 # ReportIt implementation status
 
+For the latest release and connected integration results, see the [Phase 3 implementation status](IMPLEMENTATION_STATUS.md). This document records Phase 2.
+
 ## Phase 2 baseline audit
 
 The repository started clean at Phase 1. No Firebase or billing-dependent Google Maps code was present. The public Vercel deployment used explicit demo mode. Its Leaflet map rendered OpenStreetMap tiles but used a permanent report sidebar and put a marketing page at the root. It had photo markers and basic clustering. It lacked map activity, galleries that stay on the map, a full incident story, and status-specific marker colours.

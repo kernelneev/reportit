@@ -42,10 +42,11 @@ The provisioner creates individually authenticated, confirmed, explicitly labell
 Use your Vercel **Hobby** scope. Keep separate projects for demo and connected mode. Set the two Supabase public variables, `SUPABASE_SECRET_KEY`, `GEMINI_API_KEY`, `GEMINI_MODEL`, `GEMINI_DAILY_LIMIT`, `DEMO_MODE=false`, and the exact HTTPS `NEXT_PUBLIC_APP_URL` under **Settings → Environment Variables → Production**. Save the two privileged keys as secrets. Leave Google and self-signup flags false until their provider settings are ready. Deploy:
 
 ```powershell
+npx vercel@latest project update reportit-udaipur-live --framework nextjs --node-version 22.x
 npx vercel@latest deploy --prod --project reportit-udaipur-live
 ```
 
-Inspect the named production alias and verify HTTPS, map tiles and attribution, a public incident URL, the mobile layout and the sign-in page. For opt-in coverage the following commands read test credentials from the current shell. Use them only on the dedicated free-tier judge workspace:
+Set the framework explicitly when creating a named project through the CLI. A project created without a linked repository can default to **Other** and publish a static output that returns 404. Inspect the named production alias and verify HTTPS, map tiles and attribution, a public incident URL, the mobile layout and the sign-in page. For opt-in coverage the following commands read test credentials from the current shell. Use them only on the dedicated free-tier judge workspace:
 
 ```powershell
 $env:REPORTIT_TEST_URL = 'https://reportit-udaipur-live.vercel.app'
