@@ -22,6 +22,8 @@ Supabase Auth, PostgreSQL/PostGIS, Realtime, private Storage, Zod and Gemini int
 
 The production build and strict TypeScript checks passed. ESLint passed with zero warnings, and npm audit reported no known vulnerabilities. Six unit tests and four browser tests passed. The browser suite exercised automatic zoom layers, hover and keyboard activation, gallery navigation, the two-tab demo workflow, progress notes, mobile and tablet layouts, location denial, manual pin placement and browser geolocation. Desktop and mobile screenshots were inspected with OpenStreetMap tiles loaded. The opt-in connected-service test was skipped because its projects and test accounts are not configured.
 
+Vercel Hobby deployed source revision `d1b3475` to [the public demonstration](https://reportit-udaipur.vercel.app/). The public root returned HTTP 200 and all four demo browser tests passed again against the deployed alias.
+
 ## Remaining environment checks
 
 Connected mode still requires a Supabase Free project, its URL and publishable key, a server-only Supabase secret key, and a Gemini API key from a project with billing disabled. Set the model to `gemini-3.1-flash-lite` if eligible in that project. The README provides exact provisioning steps and an opt-in connected test. Run it on a dedicated judge workspace to verify authentication, real Gemini responses, private storage, persistence and cross-device Realtime. Native camera capture and device location accuracy should be checked on a physical phone. Current map activity and statistics cover the loaded public feed of up to 3,000 reports.

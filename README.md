@@ -2,6 +2,8 @@
 
 See it. Report it. Get it fixed. ReportIt is an independent Udaipur civic reporting prototype for the Google Cloud Community Days Udaipur 2026 Local Impact track. It creates public incident records and internal inspection requests. Government delivery is outside the project scope.
 
+[Open the public demonstration](https://reportit-udaipur.vercel.app/)
+
 ## Run the zero-cost demo
 
 Use Node.js 22 and npm.
