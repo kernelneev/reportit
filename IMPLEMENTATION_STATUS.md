@@ -4,13 +4,14 @@
 
 | Priority | Status | Issue |
 | --- | --- | --- |
-| P0 | Blocked on Supabase management access | Apply `202612170002_service_area.sql` once in the approved project ending `bpau`, then deploy the connected Vercel release. The current connected homepage responds, but its boundary asset returns HTTP 404. |
+| P0 | Blocked on Supabase management access | Apply `202612170002_service_area.sql` once in the approved project ending `bpau`, then promote the [ready connected Vercel build](https://vercel.com/itsneev444-1141/reportit-udaipur-live/3XEU45VfKMX959ar1gT6BQqeeF9m). The current connected homepage responds, but its boundary asset returns HTTP 404. |
 | P0 | Pending the hosted migration | Run connected acceptance on the final revision, including out-of-area API rejection and the citizen-to-resolution workflow. |
 | P1 | Implemented | Gemini provenance and evidence limitations are visible in the draft, public incident and restoration story. Reporting has branded metadata, an icon, and page recovery. The synthetic seed includes waterlogging, suspected sewage overflow and additional resolved illustrations. |
 | P1 | Prepared | Submission documents, eight-slide pitch, timed recording script and judge questions are in [submission](submission/SUBMISSION_CHECKLIST.md). |
+| P1 | Live and verified | The [browser-local demo](https://reportit-udaipur.vercel.app/) runs the final build with the municipal map, labelled example AI and updated evidence screens. |
 | P2 | Deferred | Physical-device field testing, supported public sign-up and OAuth, and a consenting civic pilot. |
 
-The active connected judge workspace still runs the earlier connected release until the database migration is applied. Account provisioning and credentials remain owner-only. The connected acceptance suite for the earlier release verified real model analysis, public Realtime changes and restoration. The final revision is separately tracked in [TEST_REPORT.md](TEST_REPORT.md).
+The active connected judge workspace still runs the earlier connected release until the database migration is applied. Account provisioning and credentials remain owner-only. The final-phase rerun on the earlier connected release verified real model analysis, public Realtime changes and restoration. The final revision is separately tracked in [TEST_REPORT.md](TEST_REPORT.md).
 
 ## Udaipur service area
 

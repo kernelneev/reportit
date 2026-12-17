@@ -43,6 +43,8 @@ The provisioner creates individually authenticated, confirmed, explicitly labell
 
 The project ending `bpau` already has the first three migrations. In its Supabase SQL Editor apply only [the service-area migration](supabase/migrations/202612170002_service_area.sql), once. Run it on the approved project before app deployment. Afterward, verify `select public.service_area_covers(24.5854,73.7125), public.service_area_covers(26.9124,75.7873);` returns true and false. The SQL preserves existing evidence and reports. If using the CLI, reconcile previous migration history before running migrations. The application secret used for the Data API does not grant permission to manage the database schema. [Supabase CLI connection guidance](https://supabase.com/docs/guides/local-development/local-and-hosted-projects)
 
+The [prepared connected production deployment](https://vercel.com/itsneev444-1141/reportit-udaipur-live/3XEU45VfKMX959ar1gT6BQqeeF9m) is ready for promotion after that check. It was built with the production settings and does not yet serve the public alias. Promote it with `npx vercel@latest promote dpl_3XEU45VfKMX959ar1gT6BQqeeF9m --yes`, then run the connected acceptance tests below. The final browser-local demo already serves the municipal boundary.
+
 Use your Vercel **Hobby** scope. Keep separate projects for demo and connected mode. Set the two Supabase public variables, `SUPABASE_SECRET_KEY`, `GEMINI_API_KEY`, `GEMINI_MODEL`, `GEMINI_DAILY_LIMIT`, `DEMO_MODE=false`, and the exact HTTPS `NEXT_PUBLIC_APP_URL` under **Settings → Environment Variables → Production**. Save the two privileged keys as secrets. Leave Google and self-signup flags false until their provider settings are ready. Deploy:
 
 ```powershell

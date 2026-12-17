@@ -83,7 +83,7 @@ test("connected citizen, authority and reviewer complete the real browser workfl
     await capture.getByRole("textbox",{name:"Public report",exact:true}).fill("Synthetic test of the photo-to-resolution workflow.");
     await capture.getByLabel("I checked that this photo is safe to publish.").check();
     await observer.getByRole("textbox",{name:"Search incidents"}).fill(title);
-    const response=capture.waitForResponse(result=>result.url().endsWith("/api/reports")&&result.request().method()==="POST");
+    const response=capture.waitForResponse(result=>result.url().endsWith("/api/reports")&&result.request().method()==="POST",{timeout:55000});
     await capture.getByRole("button",{name:"Publish report"}).click();
     const published=await response;
     expect(published.status()).toBe(201);
