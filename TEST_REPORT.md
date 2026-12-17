@@ -10,6 +10,12 @@
 - Both connected browser tests passed locally. The full test verified password sign-in and session persistence, structured Gemini output through the form, publication, duplicate replay, a separate browser observing the new marker, forced WebSocket reconnect, protected status updates, a progress note, real Gemini restoration, human approval, public photo loading, EXIF stripping and sign-out. The administrator test verified restricted database writes and Storage listing.
 - Type checking, zero-warning lint, ten unit tests, dependency audit and the production build passed. The local demo suite and five-size layout check passed.
 
+## Production acceptance
+
+- The [connected Vercel Hobby alias](https://reportit-udaipur-live.vercel.app/) returned HTTP 200 over HTTPS. Public smoke checks passed for OpenStreetMap tiles, the live report feed and [original and restoration images](https://reportit-udaipur-live.vercel.app/issues/RI-6cf833a4-776b-4326-84e7-9764da992e0b), with no first-party request failures or browser errors during that smoke run. The original demo alias also returned HTTP 200.
+- The final deployed application revision, `3657ecc`, passed the administrator permission test, the five-size layout test and touch-only marker test. The connected citizen-to-reviewer workflow passed on a separate rerun. Its [resolved record](https://reportit-udaipur-live.vercel.app/issues/RI-bf65429c-2dcf-4a5e-9712-86f6f77c4148) uses labelled synthetic evidence, live Gemini results and persisted Supabase records. The browser forced a Realtime reconnect and observed the later public updates without a manual reload.
+- Some earlier production browser runs stalled waiting for the draft even though Vercel recorded successful analysis invocations. The direct production analysis probe returned HTTP 200 and validated the road category. The final browser rerun checked the analysis response and draft separately and completed in 1.3 minutes. This confirms the workflow under the tested conditions and does not establish a latency guarantee.
+
 ## Bugs discovered and fixed
 
 - Retried publication could create concurrent Storage uploads or report a conflict after a successful write. The API now returns an existing report for identical evidence and coordinates, keeps evidence if commit status is uncertain, and distinguishes a duplicate in the UI.
@@ -20,6 +26,8 @@
 - Anonymous browser sessions previously made a protected identity check that emitted an expected 401 in the console. The optional profile query now returns null for anonymous browsing while the protected API continues returning 401. The public Realtime client is reused without browser auth storage.
 - Connected acceptance test failures initially came from overly broad selectors for wrapped form controls, a missing multipart body in the browser driver’s request metadata, and an ambiguous photo marker/list-card selector. The test now exercises the actual image input, replays the test-only captured FormData, and uses the exact results panel.
 - Notes could be edited while the prior authority action was saving, and the completed action could clear that input. The note field is disabled until the current action finishes.
+- The new Vercel project initially served static output and returned 404. Setting the Next.js preset and Node 22 fixed the production route.
+- The administrator screen once stalled after password sign-in while fetching the private profile. The sign-in response now includes the verified profile and stale requests cannot overwrite it. A failed QA snapshot had captured the generated administrator fixture password. That password was rotated, the local snapshot redacted, and the application now clears the password field immediately on submission.
 
 ## Scope limits
 

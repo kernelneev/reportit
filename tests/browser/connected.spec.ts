@@ -65,8 +65,10 @@ test("connected citizen, authority and reviewer complete the real browser workfl
     await capture.getByLabel("Address",{exact:true}).fill("Synthetic test location, Udaipur");
     await capture.getByLabel("Locality",{exact:true}).fill("Udaipur acceptance test");
     await capture.getByText("Send this photo and location to Gemini for analysis.",{exact:false}).click();
+    const analysisResponse=capture.waitForResponse(result=>result.url().endsWith("/api/analyze")&&result.request().method()==="POST",{timeout:65000});
     await capture.getByRole("button",{name:"Analyse with Gemini"}).click();
-    await expect(capture.getByRole("heading",{name:"Review the draft"})).toBeVisible({timeout:48000});
+    expect((await analysisResponse).status(),"The browser's Gemini analysis request must succeed").toBe(200);
+    await expect(capture.getByRole("heading",{name:"Review the draft"})).toBeVisible();
     await expect(capture.getByRole("textbox",{name:"Public report",exact:true})).not.toHaveValue("");
     await expect(capture.getByRole("textbox",{name:"Formal complaint draft",exact:true})).not.toHaveValue("");
     await capture.getByLabel("Issue title").fill(title);

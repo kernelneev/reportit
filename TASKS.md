@@ -7,7 +7,7 @@
 - [x] Verify real Gemini with six named civic image categories, an unrecognisable image and a before-and-after comparison.
 - [x] Add optional Google PKCE sign-in, fixed redirect handling, independent administrator permissions and safer duplicate publication.
 - [x] Test desktop, tablet and mobile layout at the five specified sizes.
-- [x] Complete the end-to-end connected browser acceptance tests locally.
-- [ ] Deploy to the independent connected Vercel Hobby alias and smoke-test that production alias.
+- [x] Complete the end-to-end connected browser acceptance tests locally and in production.
+- [x] Deploy to the independent connected Vercel Hobby alias and smoke-test that production alias.
 - [ ] Test email delivery and Google OAuth once approved providers are configured.
 - [ ] Test native camera capture and location accuracy on physical mobile hardware.
