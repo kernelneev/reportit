@@ -55,6 +55,12 @@ test("connected citizen, authority and reviewer complete the real browser workfl
     });
     await observer.goto("/");
     await expect(observer.getByText("Live map",{exact:true})).toBeVisible({timeout:18000});
+    await expect(observer.locator(".leaflet-tile-loaded").first()).toBeVisible({timeout:20000});
+    await observer.getByRole("textbox",{name:"Search incidents"}).fill("Surajpole Roads");
+    await observer.locator(".discovery-results").getByRole("button",{name:/Surajpole/}).first().click();
+    await expect(observer.locator(".incident-story img").first()).toBeVisible();
+    await expect(observer.getByRole("heading",{name:"Progress timeline"})).toBeVisible();
+    await observer.getByRole("button",{name:"Close map panel"}).click();
     const title="Synthetic acceptance test "+randomUUID().slice(0,8);
     const outside=JSON.stringify({lat:26.9124,lng:75.7873,address:"Outside Udaipur",locality:"Jaipur",source:"manual"});
     for(const endpoint of ["analyze","reports"]){
@@ -134,6 +140,7 @@ test("connected citizen, authority and reviewer complete the real browser workfl
     await review.getByLabel("Public note").fill("Reviewer confirmed the synthetic comparison.");
     await review.getByRole("button",{name:"Confirm resolution"}).click();
     await expect(observer.locator(".incident-story").getByText("Human review: approved.",{exact:false})).toBeVisible({timeout:15000});
+    await expect(observer.getByRole("button",{name:new RegExp(title+".*Resolved")})).toBeVisible();
     await observer.getByRole("link",{name:"View full report"}).click();
     await expect(observer.getByRole("heading",{name:"Restoration evidence"})).toBeVisible();
     await observer.getByRole("button",{name:"Show side by side"}).click();

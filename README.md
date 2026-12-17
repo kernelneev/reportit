@@ -4,6 +4,8 @@ See it. Report it. Get it fixed. ReportIt is an independent Udaipur civic report
 
 [Connected judge workspace](https://reportit-udaipur-live.vercel.app/) · [Browser-local demo](https://reportit-udaipur.vercel.app/) · [Deployment guide](DEPLOYMENT.md) · [Test report](TEST_REPORT.md)
 
+[v1.0 submission manifest](submission/FINAL_SUBMISSION.md) · [Final pitch and speaker notes](submission/FINAL_PITCH_DECK.md) · [Three-minute video script](submission/FINAL_DEMO_SCRIPT.md) · [Application screenshots](docs/screenshots/README.md)
+
 ![ReportIt city view with the Udaipur boundary and photographic incident clusters](public/reportit-preview.jpg)
 
 ## The problem and the product

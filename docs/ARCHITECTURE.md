@@ -2,7 +2,7 @@
 
 | Surface | Implementation |
 | --- | --- |
-| Map discovery | Leaflet and attributed OpenStreetMap tiles. An independent canvas shows severity-weighted unresolved activity from the same filtered records as photo markers and galleries. Low zoom defaults to activity. Higher zoom uses photo clustering and individual markers. |
+| Map discovery | Leaflet and attributed OpenStreetMap tiles. The city boundary defines the zoom floor and an opaque exterior mask. The overview opens in photo mode. Users can toggle severity-weighted unresolved activity or opt into zoom-based layer switching. Photo markers and galleries share the filtered report data. |
 | Citizen workflow | Browser camera or upload, EXIF and manual location confirmation, optional server reverse geocoding, Gemini draft, citizen edits and explicit publication. |
 | Origin and storage | Next.js route handlers validate input and permissions. Supabase Auth establishes identity. PostgreSQL separates public report data from private ownership, flags and roles. PostGIS supports proximity and hotspots. Private Storage holds re-encoded full photos and thumbnails. |
 | Public updates | Supabase Postgres Changes applies inserts and updates to individual records. Snapshot reconciliation repairs gaps after reconnect or tab return, and periodically corrects rows no longer delivered under RLS. Browser storage propagates explicit demo data across tabs. |

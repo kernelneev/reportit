@@ -43,3 +43,46 @@ The connected judge workspace contains synthetic samples, and the browser-local 
 - The final browser-local production deployment from `9c48c9a` passed all nine Chromium cases against its public URL, including the municipal boundary, pinch, pin rejection, search, photo stories and local reporting and resolution.
 - A production rerun on connected revision `3657ecc` passed the administrator permissions checks. The first full workflow attempt hit a 12-second publish-response timeout. The repeat with a 55-second response window passed the full citizen, authority and reviewer journey in 1.2 minutes. The connected test now allows this response window.
 - A release credential scan found no current Gemini key, Supabase privileged key or judge password in the staged source, and only the example environment file appeared in tracked history.
+
+## ReportIt v1.0 release checks
+
+The unified release is **NOT READY**. The city-restricted browser-local demo and the older connected release are both public. The hosted PostGIS RPC returned `PGRST202`, which confirms that this connected project does not yet expose the geofence check. The final connected build has been staged with the production configuration. Promotion and authenticated acceptance are pending the hosted migration.
+
+| Check | Result |
+| --- | --- |
+| TypeScript, lint, unit tests, production build | Passed. Twelve unit tests, no lint warnings. |
+| PostGIS integration | All four migrations applied locally. In-area, boundary-edge, out-of-area, legacy preservation and public access rules passed. |
+| Browser and mobile | Nine local Chromium tests passed. The connected opt-in cases remain pending against the final build. Earlier public demo acceptance passed nine cases, including five viewport sizes and mobile pinch. |
+| Production smoke | Both aliases returned HTTP 200 on the home, map, reporting, authority, insights, dashboard and about routes. Chromium loaded OSM tiles and photographic markers with zero uncaught JavaScript errors. The municipal GeoJSON returned 200 on the browser-local demo and 404 on the older connected release. |
+| Provider and authorization | Eight required production environment variable names are present. The live public reports feed returned 200. The evidence bucket is private, and anonymous staff access was denied. The administrator acceptance case passed on the live release. Redirect configuration was verified in the earlier hosted setup, and current provisioned password sign-ins succeeded. |
+| Dependency and credential checks | Production npm audit reported zero vulnerabilities. The source and screenshot gallery exclude credentials. |
+
+### Golden path on the live connected baseline
+
+The connected capture followed the actual [synthetic release verification record](https://reportit-udaipur-live.vercel.app/issues/RI-b8e3aae6-1eb7-4b2e-9e53-31d786652170). It used real Gemini and persisted into hosted Supabase. An initial screenshot selector timed out on the complaint label and was corrected before publishing that attempt. The rerun reached human approval and then matched both the interactive and visual overlay markers. A follow-up opened the same record and verified the resolved interactive marker, both JPEGs and the public comparison directly. Final-build server geofencing remains a separate pending acceptance check.
+
+| Step | Observed result |
+| --- | --- |
+| 1. Open ReportIt | Live homepage opened. |
+| 2. Explore Udaipur | Tiles, photo markers and search loaded. Municipal navigation was separately verified on the geofenced demo. |
+| 3. Select an existing incident | Opened the Surajpole road report from search. |
+| 4. Open its photograph and public timeline | Both rendered in the incident story. |
+| 5. Start a new report | Signed-in citizen opened the reporting form. |
+| 6. Upload evidence | Synthetic pothole JPEG accepted and previewed. |
+| 7. Confirm an in-boundary location | Confirmed a city-centre pin and address. Backend enforcement on the final build remains pending. |
+| 8. Request real Gemini analysis | Browser analysis returned HTTP 200. |
+| 9. Review the generated report | Editable public description rendered. |
+| 10. Review the generated complaint | Formal complaint rendered and was captured before edits. |
+| 11. Publish | Server returned HTTP 201. An identical replay returned the same report ID. |
+| 12. Verify Supabase persistence | The independent public API returned the incident and later its resolved state. |
+| 13. Verify the photo marker | Independent public browser received the incident, and the story opened from the result. |
+| 14. Sign in as authority | Scoped road authority signed in and loaded the queue. |
+| 15. Acknowledge | Acknowledgment appeared in the public timeline. |
+| 16. Update work status | In-progress and the subsequent note appeared publicly. |
+| 17. Upload restoration evidence | The synthetic after JPEG was accepted. |
+| 18. Request Gemini's comparison | Model assessment returned `IMPROVEMENT_VISIBLE`. |
+| 19. Confirm through human review | Authority direct closure was rejected. The reviewer approved. |
+| 20. Verify the resolved marker | The reopened public map showed the resolved interactive marker. |
+| 21. Open the public comparison | Both images loaded as JPEGs and rendered side by side. The original no longer contained EXIF. |
+
+See the [actual captures](docs/screenshots/README.md).

@@ -1,0 +1,16 @@
+# ReportIt · Three-minute demo video
+
+Before recording, open the public map and use separate profiles for the citizen, authority and reviewer. Prepare the synthetic [before](../public/demo/road-before.jpg) and [after](../public/demo/road-after.jpg) photographs. Confirm the live revision in [implementation status](../IMPLEMENTATION_STATUS.md). If migration is pending, narrate the split between the geofenced browser-local demo and the earlier connected release. Keep that distinction in the recording. Use a visible jump cut if a provider takes longer than the allotted segment.
+
+| Time | Exact narration | Screen action |
+| --- | --- | --- |
+| 0:00–0:20 | “A citizen notices a civic problem. Reporting it should be as simple as taking a photograph. It should be just as easy to see what happens after you report it. That’s what ReportIt is built to show.” | Open on a synthetic pothole photograph, then cut to the full Udaipur boundary. |
+| 0:20–0:45 | “This is Udaipur’s municipal service area. These photos are illustrative incidents. Marker colors show progress. I can open a cluster, read one incident’s timeline, or switch to Activity to see where unresolved reports are concentrated.” | Open a photo cluster and an incident, then toggle Activity. Show the reset control. |
+| 0:45–1:12 | “I’ll upload a photo and confirm its location. Gemini uses the image and that confirmed context to suggest what’s visible, the category and severity. It gives me editable public text and a formal complaint draft.” | Switch to the connected citizen profile. Choose the before photo, confirm a pin and locality, request analysis and show the actual returned draft. |
+| 1:12–1:30 | “I review both drafts and confirm the image is safe to publish. The new report appears on the public map. The original image and timeline stay attached to that incident.” | Show the generated complaint, publish, then open the new marker in the public window. |
+| 1:30–2:02 | “The authority desk is a demonstration. Staff acknowledge the issue, record work and submit an after photo. Gemini compares the two images and reports visible changes and any limitations in the evidence.” | Switch to authority, acknowledge, start work, upload the after image and show the returned assessment. |
+| 2:02–2:25 | “An authorized human reviews the comparison and confirms the resolution. The public marker changes, and the timeline records the decision.” | Switch to the reviewer and approve. Return to the public story to show the resolved marker and review status. |
+| 2:25–2:43 | “Residents can slide between the photos or open them side by side. They can see the evidence, the resolution date and the human review outcome.” | Open the public report and use both comparison modes. |
+| 2:43–3:00 | “We started with Udaipur. A future local pilot can test how well residents and review teams can use this shared record. ReportIt. See it. Report it. Get it fixed.” | Return to City View and hold on the tagline. |
+
+If the live provider fails, say so and show the saved connected [resolution fixture](https://reportit-udaipur-live.vercel.app/issues/RI-ed369315-67fe-4e57-bbbe-9fd78b98668b). Label any browser-local draft shown as an example.

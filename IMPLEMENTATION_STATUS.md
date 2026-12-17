@@ -7,7 +7,7 @@
 | P0 | Blocked on Supabase management access | Apply `202612170002_service_area.sql` once in the approved project ending `bpau`, then promote the [ready connected Vercel build](https://vercel.com/itsneev444-1141/reportit-udaipur-live/3XEU45VfKMX959ar1gT6BQqeeF9m). The current connected homepage responds, but its boundary asset returns HTTP 404. |
 | P0 | Pending the hosted migration | Run connected acceptance on the final revision, including out-of-area API rejection and the citizen-to-resolution workflow. |
 | P1 | Implemented | Gemini provenance and evidence limitations are visible in the draft, public incident and restoration story. Reporting has branded metadata, an icon, and page recovery. The synthetic seed includes waterlogging, suspected sewage overflow and additional resolved illustrations. |
-| P1 | Prepared | Submission documents, eight-slide pitch, timed recording script and judge questions are in [submission](submission/SUBMISSION_CHECKLIST.md). |
+| P1 | Prepared | The [v1.0 submission manifest](submission/FINAL_SUBMISSION.md) links to the final ten-slide pitch, timed narration, judge Q&A, project description and screenshot gallery. |
 | P1 | Live and verified | The [browser-local demo](https://reportit-udaipur.vercel.app/) runs the final build with the municipal map, labelled example AI and updated evidence screens. |
 | P2 | Deferred | Physical-device field testing, supported public sign-up and OAuth, and a consenting civic pilot. |
 
