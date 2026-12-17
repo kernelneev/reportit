@@ -9,13 +9,13 @@ test("city overview, photo gallery and incident stories share the map",async({pa
   const photo=await page.locator(".photo-pin img").first().boundingBox();
   expect(photo?.width).toBeLessThanOrEqual(46);
   if(process.env.REPORTIT_CAPTURE==="true")await page.screenshot({path:"../../work/phase2-city-desktop.png"});
-  await page.getByRole("button",{name:"Zoom out",exact:true}).click();
+  await expect(page.getByRole("button",{name:"Zoom out",exact:true})).toBeDisabled();
+  await page.getByRole("button",{name:"Toggle heatmap"}).click();
   await expect(page.locator(".map-heatmap")).toBeVisible();
   await expect(page.getByText("Unresolved activity",{exact:true})).toBeVisible();
   await expect(page.locator(".photo-pin")).toHaveCount(0);
   await page.getByRole("button",{name:"Toggle heatmap"}).click();
   await expect(page.locator(".map-heatmap")).toHaveCount(0);
-  await page.getByRole("button",{name:"Zoom in",exact:true}).click();
   const cluster=page.locator(".explorer-cluster").first();
   await cluster.hover();
   await expect(page.getByRole("button",{name:"Explore gallery"})).toBeVisible();
@@ -35,8 +35,9 @@ test("city overview, photo gallery and incident stories share the map",async({pa
   await expect(page.getByRole("status").filter({hasText:"1 report"})).toBeVisible();
   await page.locator(".discovery-results button").first().click();
   await expect(story.getByRole("heading",{name:"Restoration evidence"})).toBeVisible();
-  await story.getByRole("button",{name:"Close map panel"}).click();
   const marker=page.getByRole("button",{name:/Pothole along the road edge, Surajpole, Resolved/});
+  await expect(marker).toBeInViewport();
+  await story.getByRole("button",{name:"Close map panel"}).click();
   await marker.hover();
   await expect(page.getByRole("button",{name:"View report",exact:true})).toBeVisible();
   await marker.focus();
@@ -102,8 +103,8 @@ test("mobile and tablet controls remain usable, including a denied location",asy
   await expect(page.locator(".leaflet-container")).toBeVisible();
   await page.getByRole("button",{name:"Filters",exact:true}).click();
   await page.getByRole("combobox",{name:"Category",exact:true}).selectOption("Roads");
-  await page.getByRole("button",{name:"See 3 reports"}).click();
-  await expect(page.getByRole("status").filter({hasText:"3 reports"})).toBeVisible();
+  await page.getByRole("button",{name:"See 5 reports"}).click();
+  await expect(page.getByRole("status").filter({hasText:"5 reports"})).toBeVisible();
   await page.getByRole("button",{name:"Close search panel"}).click();
   await page.getByRole("button",{name:"Show my location"}).click();
   await expect(page.getByRole("status").filter({hasText:"Location is unavailable."})).toBeVisible();
@@ -112,6 +113,7 @@ test("mobile and tablet controls remain usable, including a denied location",asy
   if(process.env.REPORTIT_CAPTURE==="true")await page.screenshot({path:"../../work/phase2-city-mobile.png"});
   await page.setViewportSize({width:768,height:1024});
   await page.getByRole("textbox",{name:"Search incidents"}).fill("Surajpole");
+  await expect(page.getByRole("status").filter({hasText:"1 report"})).toBeVisible();
   await page.locator(".discovery-results button").first().click();
   await expect(page.getByRole("link",{name:"View full report"})).toBeVisible();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth)).toBe(false);
@@ -125,7 +127,7 @@ test("browser geolocation and a manual tap can confirm the report location",asyn
   await page.goto("/report");
   await page.getByRole("button",{name:"Use synthetic sample"}).click();
   await page.getByRole("button",{name:"Confirm location"}).click();
-  await page.locator(".pin-map .leaflet-container").click({position:{x:180,y:150}});
+  await page.locator(".pin-map .leaflet-container").click();
   await expect(page.getByText(/ · manual/)).toBeVisible();
   await page.getByRole("button",{name:"Use my location",exact:true}).click();
   await expect(page.getByText("24.58600, 73.71100 · device")).toBeVisible();

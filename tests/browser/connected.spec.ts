@@ -4,6 +4,7 @@ import {readFile} from "node:fs/promises";
 import sharp from "sharp";
 import {createClient} from "@supabase/supabase-js";
 import type {Report} from "../../lib/domain";
+import {outsideServiceArea} from "../../lib/city";
 
 const origin=process.env.REPORTIT_TEST_URL;
 const env=process.env;
@@ -55,13 +56,19 @@ test("connected citizen, authority and reviewer complete the real browser workfl
     await observer.goto("/");
     await expect(observer.getByText("Live map",{exact:true})).toBeVisible({timeout:18000});
     const title="Synthetic acceptance test "+randomUUID().slice(0,8);
+    const outside=JSON.stringify({lat:26.9124,lng:75.7873,address:"Outside Udaipur",locality:"Jaipur",source:"manual"});
+    for(const endpoint of ["analyze","reports"]){
+      const rejection=await citizen.request.post("/api/"+endpoint,{multipart:{location:outside}});
+      expect(rejection.status()).toBe(422);
+      expect(await rejection.json()).toEqual({error:outsideServiceArea});
+    }
     const [r,g,b]=randomBytes(3);
     const buffer=await sharp("public/demo/road-before.jpg").extend({top:8,bottom:8,left:8,right:8,background:{r,g,b}}).jpeg().toBuffer();
     await capture.goto("/report");
     await capture.locator('input[type="file"]:not([capture])').setInputFiles({name:"controlled-before.jpg",mimeType:"image/jpeg",buffer});
     await expect(capture.getByRole("img",{name:"Selected evidence"})).toBeVisible();
     await capture.getByRole("button",{name:"Confirm location"}).click();
-    await capture.locator(".pin-map .leaflet-map").click({position:{x:137,y:119}});
+    await capture.locator(".pin-map .leaflet-map").click();
     await capture.getByLabel("Address",{exact:true}).fill("Synthetic test location, Udaipur");
     await capture.getByLabel("Locality",{exact:true}).fill("Udaipur acceptance test");
     await capture.getByText("Send this photo and location to Gemini for analysis.",{exact:false}).click();

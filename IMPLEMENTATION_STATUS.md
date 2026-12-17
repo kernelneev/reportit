@@ -1,5 +1,25 @@
 # ReportIt implementation status
 
+## Final submission priorities
+
+| Priority | Status | Issue |
+| --- | --- | --- |
+| P0 | Blocked on Supabase management access | Apply `202612170002_service_area.sql` once in the approved project ending `bpau`, then deploy the connected Vercel release. The current connected homepage responds, but its boundary asset returns HTTP 404. |
+| P0 | Pending the hosted migration | Run connected acceptance on the final revision, including out-of-area API rejection and the citizen-to-resolution workflow. |
+| P1 | Implemented | Gemini provenance and evidence limitations are visible in the draft, public incident and restoration story. Reporting has branded metadata, an icon, and page recovery. The synthetic seed includes waterlogging, suspected sewage overflow and additional resolved illustrations. |
+| P1 | Prepared | Submission documents, eight-slide pitch, timed recording script and judge questions are in [submission](submission/SUBMISSION_CHECKLIST.md). |
+| P2 | Deferred | Physical-device field testing, supported public sign-up and OAuth, and a consenting civic pilot. |
+
+The active connected judge workspace still runs the earlier connected release until the database migration is applied. Account provisioning and credentials remain owner-only. The connected acceptance suite for the earlier release verified real model analysis, public Realtime changes and restoration. The final revision is separately tracked in [TEST_REPORT.md](TEST_REPORT.md).
+
+## Udaipur service area
+
+The repository uses the [Udaipur municipal boundary](public/geojson/udaipur-boundary.geojson) for map views, location confirmation and report visibility. The existing photo markers, galleries, heatmap, search and attribution are part of the restricted view. The [source notes](GAMEPLAN.md#udaipur-service-area) describe the dataset and its limitations.
+
+The service area migration is additive. It computes a separate visibility flag for existing records, restricts public and Realtime reads and rejects new out-of-area coordinates. The deployment sequence is to apply `supabase/migrations/202612170002_service_area.sql` before deploying the updated server. Operators can count excluded records with `select count(*) from public.reports where not in_service_area;`. Reports, private evidence, identifiers and moderation state are retained.
+
+Local verification passed the production build, 12 unit tests, nine Chromium tests and the PostGIS suite. The browser tests exercised the zoom floor, mobile pinch, city reset, viewport resizing, location feedback, clusters, heatmap, hover and touch previews, and the citizen-to-reviewer demo workflow. Desktop and mobile layouts were also inspected with OpenStreetMap tiles rendered. The connected release and its authenticated API rejection checks are pending the hosted migration.
+
 ## Phase 3 baseline audit
 
 The project started at revision `ba41bec`. The prior Vercel Hobby alias returned HTTPS 200, loaded the Udaipur map directly and showed a demo badge. Version-controlled Supabase and Gemini integrations existed but the prior alias had only `DEMO_MODE` configured. Browser-local workflows worked and distributed updates used same-browser storage. No evidence of live production persistence or cloud-model calls existed before this phase.

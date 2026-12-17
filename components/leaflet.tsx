@@ -2,19 +2,78 @@
 import L from "leaflet";
 import "leaflet.markercluster";
 import {MapContainer,TileLayer,useMap,useMapEvents} from "react-leaflet";
-import {useEffect,useRef,useState} from "react";
-import {center,dateLabel,type Report} from "@/lib/domain";
-import {neighbourhoodZoom,incidentZoom,overviewZoom,showActivity,statusAppearance,type MapLayer} from "@/lib/discovery";
+import {useCallback,useEffect,useLayoutEffect,useRef,useState,useSyncExternalStore} from "react";
+import {dateLabel,type Report} from "@/lib/domain";
+import {city,cityPolygons,inServiceArea,outsideServiceArea} from "@/lib/city";
+import {incidentZoom,showActivity,statusAppearance,type MapLayer} from "@/lib/discovery";
 import {Flame,Layers3,LocateFixed,Minus,Plus} from "lucide-react";
 import {MapActivity} from "./map-activity";
 
 const noReports:Report[]=[];
 type Props={
   reports?:Report[];selected?:Report;focusReport?:Report;onSelect?:(r:Report)=>void;onCluster?:(r:Report[])=>void;
-  pin?:[number,number];onPin?:(p:[number,number])=>void;compact?:boolean;fit?:boolean;
+  pin?:[number,number];onPin?:(p:[number,number])=>void;compact?:boolean;
   explorer?:boolean;layer?:MapLayer;onLayer?:(layer:MapLayer)=>void;onZoom?:(zoom:number)=>void;overviewRequest?:number;
 };
 const motionAllowed=()=>!window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const cityBounds=L.latLngBounds(city.bounds);
+const cityRings=cityPolygons.flat().map(ring=>ring.map(([lng,lat])=>L.latLng(lat,lng)));
+const worldRing=L.latLngBounds([[-85,-180],[85,180]]);
+
+function fitCity(map:L.Map){
+  const zoom=map.getMinZoom();
+  const center=map.project(cityBounds.getNorthWest(),zoom).add(map.project(cityBounds.getSouthEast(),zoom)).divideBy(2);
+  map.setView(map.unproject(center,zoom),zoom,{animate:false});
+}
+
+function CityBoundary({explorer}:{explorer:boolean}){
+  const map=useMap();
+  useLayoutEffect(()=>{
+    const pane=map.getPane("service-area")??map.createPane("service-area");
+    pane.style.zIndex="450";
+    pane.style.pointerEvents="none";
+    const renderer=L.svg({pane:"service-area"});
+    const mask=L.polygon([
+      [worldRing.getNorthWest(),worldRing.getNorthEast(),worldRing.getSouthEast(),worldRing.getSouthWest()],
+      ...cityRings,
+    ],{renderer,interactive:false,noClip:true,smoothFactor:0,stroke:false,fillColor:city.map.exterior,fillOpacity:1,fillRule:"evenodd",className:"city-exterior"}).addTo(map);
+    const outline=L.polygon(cityRings,{renderer,interactive:false,noClip:true,smoothFactor:0,fill:false,color:city.map.outline,weight:2,className:"city-outline"}).addTo(map);
+
+    function updateBounds(initial=false){
+      const previousMinimum=map.getMinZoom();
+      const wasCityView=map.getZoom()<=previousMinimum;
+      map.invalidateSize({debounceMoveend:true});
+      const size=map.getSize();
+      const paddingX=Math.min(city.map.padding,size.x/8);
+      const paddingY=Math.min(explorer?city.map.explorerVerticalPadding:city.map.padding,size.y/5);
+      const extent=map.project(cityBounds.getSouthEast(),0).subtract(map.project(cityBounds.getNorthWest(),0));
+      const scale=Math.min((size.x-paddingX*2)/extent.x,(size.y-paddingY*2)/extent.y);
+      if(scale<=0)return;
+      const snap=city.map.zoomSnap;
+      map.setMinZoom(Math.min(city.map.maxZoom,Math.floor(map.getScaleZoom(scale,0)/snap)*snap));
+      if(initial||wasCityView)fitCity(map);
+    }
+    updateBounds(true);
+    let settling=false;
+    function settleCityView(){
+      if(map.getZoom()>map.getMinZoom()){map.dragging.enable();return;}
+      map.dragging.disable();
+      if(settling)return;
+      const zoom=map.getZoom();
+      const center=map.project(cityBounds.getNorthWest(),zoom).add(map.project(cityBounds.getSouthEast(),zoom)).divideBy(2);
+      if(map.project(map.getCenter(),zoom).distanceTo(center)>1){
+        settling=true;
+        try{fitCity(map);}finally{settling=false;}
+      }
+    }
+    map.on("moveend",settleCityView);
+    settleCityView();
+    const resize=new ResizeObserver(()=>updateBounds());
+    resize.observe(map.getContainer());
+    return()=>{resize.disconnect();map.off("moveend",settleCityView);outline.remove();mask.remove();renderer.remove();};
+  },[map,explorer]);
+  return null;
+}
 
 function PinInteractions({pin,onPin,focusReport,overviewRequest}:Props){
   const map=useMap();
@@ -22,18 +81,19 @@ function PinInteractions({pin,onPin,focusReport,overviewRequest}:Props){
   useEffect(()=>{
     if(!focusReport)return;
     const {lat,lng}=focusReport.location;
+    if(!inServiceArea({lat,lng}))return;
     const identical=map.getCenter().distanceTo([lat,lng])<8&&map.getZoom()>=incidentZoom;
     if(!identical)map.setView([lat,lng],Math.max(map.getZoom(),incidentZoom),{animate:motionAllowed()});
   },[map,focusReport]);
   useEffect(()=>{
-    if(overviewRequest)map.setView(center,overviewZoom,{animate:motionAllowed()});
+    if(overviewRequest)fitCity(map);
   },[map,overviewRequest]);
   useEffect(()=>{
-    if(!pin)return;
+    if(!pin||!inServiceArea({lat:pin[0],lng:pin[1]}))return;
     const marker=L.circleMarker(pin,{radius:9,color:"#fff",weight:3,fillColor:"#2563eb",fillOpacity:1,interactive:false}).addTo(map);
-    if(!map.getBounds().contains(pin))map.setView(pin,15);
+    if(!map.getBounds().contains(pin)||!onPin)map.setView(pin,incidentZoom);
     return()=>{marker.remove();};
-  },[map,pin]);
+  },[map,pin,onPin]);
   return null;
 }
 function thumbnail(report:Report){
@@ -62,7 +122,7 @@ function label(tag:string,text:string,className?:string){
   return element;
 }
 const statusText=(r:Report)=>statusAppearance[r.status].label;
-function ReportMarkers({reports=noReports,selected,onSelect,onCluster,fit=false,explorer=false}:Props){
+function ReportMarkers({reports=noReports,selected,onSelect,onCluster,explorer=false,minimum}:Props&{minimum:number}){
   const map=useMap();
   const selectedId=selected?.id;
   const markerElements=useRef(new Map<string,HTMLElement>());
@@ -100,6 +160,7 @@ function ReportMarkers({reports=noReports,selected,onSelect,onCluster,fit=false,
         return L.divIcon({html:root,className:"map-icon explorer-cluster",iconSize:[112,46],iconAnchor:[56,23]});
       }
     });
+    const markerLayer=reports.length===1?L.layerGroup():group;
     let tooltip:L.Tooltip|undefined;
     let closeTimer:ReturnType<typeof setTimeout>|undefined;
     function close(){
@@ -150,7 +211,7 @@ function ReportMarkers({reports=noReports,selected,onSelect,onCluster,fit=false,
         show(marker.getLatLng(),body,23);
       });
       marker.on("mouseout",deferClose);
-      byMarker.set(marker,report);elements.set(report.id,root);group.addLayer(marker);
+      byMarker.set(marker,report);elements.set(report.id,root);markerLayer.addLayer(marker);
     }
     const selectCluster=(event:L.LeafletEvent)=>{
       close();
@@ -186,17 +247,16 @@ function ReportMarkers({reports=noReports,selected,onSelect,onCluster,fit=false,
         }
       });
     }
-    group.addTo(map);
-    if(explorer){nameClusters();group.on("animationend",nameClusters);map.on("moveend",nameClusters);}
+    markerLayer.addTo(map);
+    if(explorer&&markerLayer===group){nameClusters();group.on("animationend",nameClusters);map.on("moveend",nameClusters);}
     map.on("movestart zoomstart",close);
-    if(fit&&group.getBounds().isValid())map.fitBounds(group.getBounds(),{maxZoom:13,padding:[28,28]});
-    return()=>{close();map.off("movestart zoomstart",close);map.off("moveend",nameClusters);group.remove();elements.clear();};
+    return()=>{close();map.off("movestart zoomstart",close);map.off("moveend",nameClusters);markerLayer.remove();elements.clear();};
     // Marker layers follow the report set. Selection is styled by the separate effect.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  },[map,reports,onSelect,onCluster,fit,explorer]);
+  },[map,reports,onSelect,onCluster,explorer,minimum]);
   return null;
 }
-function Controls({explorer,layer="auto",onLayer,activity,zoom}:{explorer:boolean;layer?:MapLayer;onLayer?:Props["onLayer"];activity?:boolean;zoom:number}){
+function Controls({explorer,layer="auto",onLayer,activity,zoom,minimum}:{explorer:boolean;layer?:MapLayer;onLayer?:Props["onLayer"];activity?:boolean;zoom:number;minimum:number}){
   const map=useMap();
   const control=useRef<HTMLDivElement>(null);
   const [message,setMessage]=useState("");
@@ -212,13 +272,17 @@ function Controls({explorer,layer="auto",onLayer,activity,zoom}:{explorer:boolea
     if(!navigator.geolocation){setMessage("Location is unavailable on this device.");return;}
     setLocating(true);setMessage("");
     navigator.geolocation.getCurrentPosition(({coords})=>{
-      const position=L.latLng(coords.latitude,coords.longitude);setLocation(position);
-      map.setView(position,incidentZoom,{animate:motionAllowed()});setLocating(false);
+      setLocating(false);
+      const position=L.latLng(coords.latitude,coords.longitude);
+      if(!inServiceArea(position)){setLocation(undefined);setMessage(outsideServiceArea);return;}
+      setLocation(position);
+      if(map.getZoom()<incidentZoom)map.setZoom(incidentZoom);
+      map.panTo(position,{animate:motionAllowed(),duration:.35});
     },()=>{setMessage("Location is unavailable. You can still browse the map.");setLocating(false);},{timeout:8000});
   }
   return <div ref={control} className={explorer?"discovery-controls":"locate-control"}>
     {explorer&&<>
-      <div className="map-control-group"><button className="icon-button" aria-label="Zoom in" disabled={zoom>=19} onClick={()=>map.zoomIn()}><Plus size={21}/></button><button className="icon-button" aria-label="Zoom out" disabled={zoom<=4} onClick={()=>map.zoomOut()}><Minus size={21}/></button></div>
+      <div className="map-control-group"><button className="icon-button" aria-label="Zoom in" disabled={zoom>=city.map.maxZoom} onClick={()=>map.zoomIn()}><Plus size={21}/></button><button className="icon-button" aria-label="Zoom out" disabled={zoom<=minimum} onClick={()=>map.zoomOut()}><Minus size={21}/></button></div>
       <button className="icon-button" aria-label="Toggle heatmap" title="Toggle activity heatmap" aria-pressed={activity} onClick={()=>onLayer?.(activity?"photos":"activity")}><Flame size={20}/></button>
       {layer!=="auto"&&<button className="icon-button" aria-label="Use automatic map layers" title="Switch layers automatically with zoom" onClick={()=>onLayer?.("auto")}><Layers3 size={19}/></button>}
     </>}
@@ -228,24 +292,28 @@ function Controls({explorer,layer="auto",onLayer,activity,zoom}:{explorer:boolea
 }
 function Layers(props:Props){
   const map=useMap();
-  const [zoom,setZoom]=useState(()=>map.getZoom());
-  const mapZoom=()=>{setZoom(map.getZoom());props.onZoom?.(map.getZoom());};
-  useMapEvents({zoomend:mapZoom});
+  const subscribe=useCallback((notify:()=>void)=>{
+    map.on("moveend zoomlevelschange",notify);
+    return()=>{map.off("moveend zoomlevelschange",notify);};
+  },[map]);
+  const zoom=useSyncExternalStore(subscribe,()=>map.getZoom());
+  const minimum=useSyncExternalStore(subscribe,()=>map.getMinZoom());
+  const onZoom=props.onZoom;
+  useEffect(()=>{onZoom?.(zoom);},[onZoom,zoom]);
   const heat=!!props.explorer&&showActivity(props.layer??"auto",zoom);
   return <>
     <PinInteractions {...props}/>
-    {heat?<MapActivity reports={props.reports??noReports} onArea={props.onCluster}/>:<ReportMarkers {...props}/>}
+    {heat?<MapActivity reports={props.reports??noReports} onArea={props.onCluster}/>:<ReportMarkers {...props} minimum={minimum}/>}
     {props.explorer&&props.selected&&zoom>=incidentZoom&&<SelectedMarker report={props.selected}/>}
-    {!props.compact&&<Controls explorer={!!props.explorer} layer={props.layer} onLayer={props.onLayer} activity={heat} zoom={zoom}/>}
+    {!props.compact&&<Controls explorer={!!props.explorer} layer={props.layer} onLayer={props.onLayer} activity={heat} zoom={zoom} minimum={minimum}/>}
   </>;
 }
 export default function Leaflet(props:Props){
   const [tileState,setTileState]=useState<"loading"|"ready"|"failed">("loading");
-  const focus=props.focusReport?.location;
-  const initialCenter=props.pin??(focus?[focus.lat,focus.lng] as [number,number]:center);
   return <div className={"leaflet-frame"+(props.explorer?" explorer-leaflet":"")}>
-    <MapContainer center={initialCenter} zoom={props.pin||focus?incidentZoom:neighbourhoodZoom} minZoom={4} scrollWheelZoom={!props.compact} zoomControl={!props.explorer} className="leaflet-map">
-      <TileLayer url={process.env.NEXT_PUBLIC_OSM_TILE_URL??"https://tile.openstreetmap.org/{z}/{x}/{y}.png"} attribution={'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>'} maxZoom={19} eventHandlers={{tileerror:()=>setTileState(state=>state==="ready"?state:"failed"),tileload:()=>setTileState("ready")}}/>
+    <MapContainer bounds={cityBounds} maxBounds={cityBounds} maxBoundsViscosity={1} maxZoom={city.map.maxZoom} zoomSnap={city.map.zoomSnap} bounceAtZoomLimits={false} zoomAnimation={false} trackResize={false} scrollWheelZoom={!props.compact} zoomControl={!props.explorer} className="leaflet-map">
+      <CityBoundary explorer={!!props.explorer}/>
+      <TileLayer url={process.env.NEXT_PUBLIC_OSM_TILE_URL??"https://tile.openstreetmap.org/{z}/{x}/{y}.png"} attribution={'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>'} bounds={cityBounds} noWrap maxZoom={city.map.maxZoom} eventHandlers={{tileerror:()=>setTileState(state=>state==="ready"?state:"failed"),tileload:()=>setTileState("ready")}}/>
       <Layers {...props}/>
     </MapContainer>
     {tileState==="failed"&&<div className="tiles-message" role="status">Map tiles unavailable. You can still explore reports.</div>}

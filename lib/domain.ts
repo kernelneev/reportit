@@ -6,7 +6,6 @@ export type Status = typeof statuses[number];
 export type Role = "citizen" | "authority" | "reviewer" | "administrator";
 export type Actor = {id:string; role:Role; authority?:string; displayName?:string; demonstration?:boolean};
 export const canModerate=(actor:Actor)=>actor.role==="reviewer"||actor.role==="administrator";
-export const center:[number,number] = [24.5854,73.7125];
 export const departments:Record<typeof categories[number],string> = {Waste:"Sanitation",Roads:"Road maintenance",Manholes:"Municipal engineering",Drainage:"Drainage and sewage","Water supply":"Water supply",Footpaths:"Urban development","Street lighting":"Street lighting","Lake pollution":"Environmental maintenance","Public infrastructure":"Municipal engineering",Other:"Municipal engineering"};
 export const idSchema = z.string().regex(/^[a-zA-Z0-9-]{1,48}$/);
 export const locationSchema = z.object({lat:z.number().min(-90).max(90),lng:z.number().min(-180).max(180),address:z.string().trim().min(3).max(360),locality:z.string().trim().min(2).max(100),source:z.enum(["manual","exif","device"])});

@@ -139,3 +139,6 @@
 }
 @media(max-width:350px){.discovery-chips button svg{display:none}.discovery-account{right:0}.discovery-chips{padding-right:72px}.discovery-chips button{padding:0 5px}.discovery-searchbar .brand{font-size:.89rem}.discovery-report.button{font-size:.77rem}}
 .discovery-panel h2[tabindex="-1"]:focus{outline:none}
+.map-gemini{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;color:#274c84;background:#fff;padding:6px 9px;border:1px solid var(--d-border);border-radius:18px;font-size:.71rem;font-weight:650}
+.map-gemini:hover{text-decoration:underline}
+@media(max-width:730px){.map-gemini{position:absolute;right:0;top:65px;font-size:.62rem;padding:4px 6px}}

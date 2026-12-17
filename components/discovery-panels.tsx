@@ -5,6 +5,7 @@ import {ArrowLeft,ArrowUpRight,CalendarDays,ChevronLeft,ChevronRight,MapPin,Shar
 import {breakdown,statusAppearance} from "@/lib/discovery";
 import {dateLabel,type Report} from "@/lib/domain";
 import {Comparison,StatusTag} from "./report-card";
+import {RestorationAssessment} from "./restoration-assessment";
 import {api,useApp} from "./shell";
 
 function PanelBar({children,close}:{children:React.ReactNode;close:()=>void}){
@@ -46,7 +47,7 @@ export function IncidentStory({report,rows,onSelect,onClose,onBack}:{report:Repo
         <div className="story-facts"><span><MapPin size={16}/>{report.location.address}</span><span><CalendarDays size={16}/>{dateLabel(report.createdAt)}</span></div>
         <dl className="story-data"><div><dt>Estimated severity</dt><dd>{report.analysis.severity.toLowerCase()}</dd></div><div><dt>Assigned internal queue</dt><dd>{report.authority}</dd></div></dl>
         {!!report.analysis.recommendedAction&&<div className="story-section"><h3>Suggested action</h3><p>{report.analysis.recommendedAction}</p></div>}
-        {!!report.restoration&&<div className="story-section"><h3>Restoration evidence</h3><Comparison before={report.image} after={report.restoration.image}/><p>{report.restoration.note}</p><p>Human review: {report.restoration.review}. Photographic assessment is advisory.</p></div>}
+        {!!report.restoration&&<div className="story-section"><h3>Restoration evidence</h3><Comparison before={report.image} after={report.restoration.image}/><p>{report.restoration.note}</p><RestorationAssessment report={report}/></div>}
         <div className="story-section"><h3>Progress timeline</h3><ol className="timeline">{report.timeline.map((entry,index)=><li key={entry.date+index}><StatusTag status={entry.status}/><small>{dateLabel(entry.date)}</small><p>{entry.note}</p></li>)}</ol></div>
         <div className="actions"><Link className="button primary" href={"/issues/"+report.id}>View full report <ArrowUpRight size={16}/></Link><button className="button secondary" onClick={()=>void share()}><Share2 size={16}/> Share</button></div>
         {feedback&&<p role="status">{feedback}</p>}

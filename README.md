@@ -4,6 +4,36 @@ See it. Report it. Get it fixed. ReportIt is an independent Udaipur civic report
 
 [Connected judge workspace](https://reportit-udaipur-live.vercel.app/) · [Browser-local demo](https://reportit-udaipur.vercel.app/) · [Deployment guide](DEPLOYMENT.md) · [Test report](TEST_REPORT.md)
 
+![ReportIt city view with the Udaipur boundary and photographic incident clusters](public/reportit-preview.jpg)
+
+## The problem and the product
+
+Residents can photograph a civic problem, but a useful record also needs its location, context and what happened after submission. ReportIt puts that record on the Udaipur map. Photos and status colors help residents find incidents. Gemini turns evidence into an editable description and inspection request, while an internal authority workflow records action and restoration evidence.
+
+Use **Activity** for unresolved hotspots, **Map key** for status colors, and **Udaipur City View** to return to the municipal extent. The app filters visible reports by geospatial coverage. The source and limitations of its municipal polygon are documented in the [gameplan](GAMEPLAN.md#udaipur-service-area).
+
+## System architecture
+
+```mermaid
+flowchart LR
+    Browser["Citizen, public and staff browsers"] --> App["Next.js on Vercel Hobby"]
+    Browser --> Tiles["Leaflet and OpenStreetMap"]
+    App --> Auth["Supabase Auth"]
+    App --> DB["PostgreSQL and PostGIS"]
+    App --> Evidence["Private Supabase Storage"]
+    App --> Gemini["Gemini API"]
+    DB --> Live["Supabase Realtime"]
+    Live --> Browser
+```
+
+`reports` stores public incident data, status, version and coordinates. `report_private` maps ownership and image digests. `staff` holds scoped roles, and separate tables hold moderation flags, rate limits and cached output. Report visibility uses Row Level Security and the PostGIS service-area flag. Storage reads go through the server after report visibility is checked.
+
+## Demonstrate the workflow
+
+- **Citizen** — Upload the original fixture, confirm a pin and address, request analysis, review the draft, then publish and open the marker.
+- **Authority and reviewer** — With separate authorized accounts, acknowledge and start work, post a progress note and submit the after photo. The authority sees Gemini's advisory comparison and the reviewer decides closure. Watch the public marker and timeline update.
+- **Judging** — Read the [three-minute run of show](submission/DEMO_SCRIPT.md), [eight-slide pitch](submission/PITCH_DECK_CONTENT.md), [judge Q&A](submission/JUDGE_QA.md) and [submission checklist](submission/SUBMISSION_CHECKLIST.md). Current deployment status is documented in [implementation status](IMPLEMENTATION_STATUS.md).
+
 ## Run the zero-cost demo
 
 Use Node.js 22 and npm.
@@ -14,7 +44,7 @@ Copy-Item .env.example .env.local
 npm run dev
 ```
 
-Open http://localhost:3000. The Udaipur map is the homepage. Zoom out or use **Activity** to see severity-weighted unresolved hotspots, then use photo clusters and incident stories at closer zoom. `DEMO_MODE=true` enables labelled example Gemini outputs and saves changes in the current browser. Use the same origin and browser profile to recover them. Choose **Report an issue**, **Use synthetic sample**, and **Use example location** to test publication. Switch between demo citizen, authority and reviewer via the account menu. Clearing site data resets the demo. OpenStreetMap tiles need internet access. Search and the report list remain usable when tiles fail.
+Open http://localhost:3000. The Udaipur map is the homepage. Use **Activity** to see severity-weighted unresolved hotspots, then return to photo clusters and incident stories. `DEMO_MODE=true` enables labelled example outputs and saves changes in the current browser. Use the same origin and browser profile to recover them. Choose **Report an issue**, **Use synthetic sample**, and **Use example location** to test publication. Switch between demo citizen, authority and reviewer via the account menu. Clearing site data resets the demo. OpenStreetMap tiles need internet access. Search and the report list remain usable when tiles fail.
 
 ## Connected mode on free services
 
@@ -69,3 +99,7 @@ npm run test:e2e -- connected.spec.ts
 ```
 
 The suite makes real Gemini calls, creates a labelled synthetic report, and checks that a separate public browser sees the persisted status and evidence before the reconciliation poll. It also forces a Realtime reconnect. For the public demo leave the connected opt-in flag unset. See [architecture](docs/ARCHITECTURE.md), [implementation status](IMPLEMENTATION_STATUS.md), and the [demo and pitch](docs/DEMO.md).
+
+## Limitations and future scope
+
+The prototype is for Google Cloud Community Days Udaipur 2026, Local Impact track. Connected mode uses provisioned judge accounts. Public identity onboarding, field testing, longitudinal impact measurements and an authorized municipal pilot are future work. Additional cities would require published municipal geometry, locality coverage, validation and a consenting operator before enablement.

@@ -2,6 +2,7 @@ import {randomUUID} from "node:crypto";
 import {NextResponse as Response} from "next/server";
 import {z} from "zod";
 import {configuredOrigin} from "@/lib/auth-flow";
+import {outsideServiceArea} from "@/lib/city";
 import {actor,actorProfile,cache,dbResult,demoMode,digest,download,gemini,photograph,Problem,rowFor,service,session,slot,upload} from "@/lib/server";
 import {analysisSchema,assessmentSchema,canModerate,canMove,canPostProgress,departments,editSchema,idSchema,locationSchema,statuses,type Report} from "@/lib/domain";
 export const runtime="nodejs";
@@ -15,6 +16,10 @@ function fail(error:unknown){
   return json({error:"ReportIt could not finish this request."},500);
 }
 const media=(id:string,name:string)=>"/api/media/"+id+"/"+name;
+async function requireServiceArea({lat,lng}:{lat:number;lng:number}){
+  const covered=dbResult(await service().rpc("service_area_covers",{p_lat:lat,p_lng:lng}));
+  if(!covered)throw new Problem(422,outsideServiceArea);
+}
 async function nearest(location:{lat:number;lng:number},radius=220){
   return (dbResult(await service().rpc("nearby_reports",{p_lat:location.lat,p_lng:location.lng,p_radius:radius})) as {data:Report}[]).map(r=>r.data);
 }
@@ -22,7 +27,7 @@ const findPhoto=(report:Report)=>report.image.startsWith("/api/media/")?download
 async function ownDuplicate(owner:string,signature:string,location:z.infer<typeof locationSchema>){
   const existing=dbResult(await service().from("report_private").select("id").eq("owner",owner).eq("digest",signature).maybeSingle());
   if(!existing)return null;
-  const found=dbResult(await service().from("reports").select("data").eq("id",existing.id).eq("visible",true).maybeSingle());
+  const found=dbResult(await service().from("reports").select("data").eq("id",existing.id).eq("visible",true).eq("in_service_area",true).maybeSingle());
   const report=found?.data as Report|undefined;
   if(!report||report.location.lat!==location.lat||report.location.lng!==location.lng)
     throw new Problem(409,"This photograph has already been used for a report. Choose a new photo for a different incident.");
@@ -41,7 +46,7 @@ export async function GET(req:Request,{params}:Context){
     }
     if(action==="moderation"){
       if(!canModerate(await actor()))throw new Problem(403,"Moderation access is required.");
-      return json(dbResult(await service().from("flags").select("id,report_id,reason,created_at").order("created_at",{ascending:false}).limit(100)));
+      return json(dbResult(await service().from("flags").select("id,report_id,reason,created_at,reports!inner(in_service_area)").eq("reports.in_service_area",true).order("created_at",{ascending:false}).limit(100))?.map(({id,report_id,reason,created_at})=>({id,report_id,reason,created_at})));
     }
     if(action==="reports"&&id) return json((await rowFor(idSchema.parse(id))).report);
     if(action==="media"){
@@ -54,7 +59,7 @@ export async function GET(req:Request,{params}:Context){
     if(action==="reports"||action==="mine"){
       const db=service();
       const page=z.coerce.number().int().min(0).max(1000).parse(new URL(req.url).searchParams.get("page")??0);
-      let query=db.from("reports").select("data").eq("visible",true);
+      let query=db.from("reports").select("data").eq("visible",true).eq("in_service_area",true);
       if(action==="mine"){
         const user=await actor();
         const own=dbResult(await db.from("report_private").select("id").eq("owner",user.id).range(page*150,page*150+149));
@@ -101,6 +106,7 @@ export async function POST(req:Request,{params}:Context){
     }
     if(action==="geocode"){
       const p=locationSchema.pick({lat:true,lng:true}).parse(await req.json());
+      await requireServiceArea(p);
       const contact=process.env.NOMINATIM_CONTACT;
       if(!contact)throw new Problem(503,"Address lookup is disabled. Enter the address manually.");
       const lat=p.lat.toFixed(5),lon=p.lng.toFixed(5);
@@ -117,7 +123,7 @@ export async function POST(req:Request,{params}:Context){
     }
     if(action==="clusters"){
       const ids=z.array(idSchema).min(2).max(30).parse(await req.json());
-      const records=dbResult(await db.from("reports").select("data").eq("visible",true).in("id",ids).order("id"))??[];
+      const records=dbResult(await db.from("reports").select("data").eq("visible",true).eq("in_service_area",true).in("id",ids).order("id"))??[];
       if(records.length<2)throw new Problem(400,"Select at least two published reports.");
       return json(await gemini("cluster",z.object({summary:z.string().max(600)}),records.map(r=>({title:r.data.analysis.title,category:r.data.analysis.category,status:r.data.status})),[],user.id));
     }
@@ -125,6 +131,7 @@ export async function POST(req:Request,{params}:Context){
       if(user.role!=="citizen")throw new Problem(403,"Use a citizen account to publish a report.");
       const form=await req.formData();
       const location=locationSchema.parse(JSON.parse(String(form.get("location"))));
+      await requireServiceArea(location);
       const {image,thumb}=await photograph(form.get("photo"));
       const signature=digest(image);
       if(action==="analyze"){

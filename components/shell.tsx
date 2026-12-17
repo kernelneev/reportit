@@ -7,6 +7,7 @@ import {ArrowUpRight,Camera,ChartNoAxesCombined,Check,Map as MapIcon,MapPin,Menu
 import {demoActor,demoReports} from "@/lib/demo";
 import {type Actor,type Report,type Role} from "@/lib/domain";
 import {liveChange,mergeChanges,type FeedChange} from "@/lib/feed";
+import {inServiceArea,outsideServiceArea} from "@/lib/city";
 
 const storageKey="reportit-local-v1";
 let publicRealtime:SupabaseClient|undefined;
@@ -21,7 +22,7 @@ const Context=createContext<State|null>(null);
 export function useApp(){const state=useContext(Context);if(!state)throw Error("App context missing");return state;}
 export function Brand(){return <Link className="brand" href="/"><span className="brand-mark"><MapPin size={23}/><Check size={9}/></span>Report<span>It</span></Link>;}
 export function Shell({children,demo,googleSignIn=false,publicSignup=false}:{children:React.ReactNode;demo:boolean;googleSignIn?:boolean;publicSignup?:boolean}){
-  const [reports,setReports]=useState<Report[]>(demo?demoReports:[]);
+  const [reports,setReports]=useState<Report[]>(()=>demo?demoReports.filter(report=>inServiceArea(report.location)):[]);
   const [mine,setMine]=useState<string[]>([]);
   const [actor,setActor]=useState<Actor|null>(demo?demoActor("citizen"):null);
   const [loading,setLoading]=useState(!demo);
@@ -101,9 +102,14 @@ export function Shell({children,demo,googleSignIn=false,publicSignup=false}:{chi
     return ()=>{clearTimeout(task);clearTimeout(timer);clearInterval(fallback);document.removeEventListener("visibilitychange",wake);void supabase.removeChannel(channel);};
   },[demo,refresh,reconcile]);
   function save(report:Report,own=false){
+    if(!inServiceArea(report.location))throw Error(outsideServiceArea);
     const next=[report,...reports.filter(r=>r.id!==report.id)].sort((a,b)=>b.createdAt.localeCompare(a.createdAt));
     const ids=own?[...new Set([...mine,report.id])]:mine;
-    if(demo){try{localStorage.setItem(storageKey,JSON.stringify({reports:next,mine:ids}));}catch{throw Error("Local demo storage is full. Use a smaller photo or clear this site’s demo data.");}}
+    if(demo){try{
+      const saved=JSON.parse(localStorage.getItem(storageKey)??"null");
+      const archived=Array.isArray(saved?.reports)?saved.reports.filter((row:Report)=>row?.location&&!inServiceArea(row.location)):[];
+      localStorage.setItem(storageKey,JSON.stringify({reports:[...next,...archived],mine:ids}));
+    }catch{throw Error("Local demo storage could not save the report. Check storage space and try again.");}}
     reconciliation.current?.changes.set(report.id,{id:report.id,report});
     if(demo){setReports(next);setMine(ids);}
     else{setReports(rows=>mergeChanges(rows,[{id:report.id,report}]));if(own)setMine(ids);}

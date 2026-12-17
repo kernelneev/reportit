@@ -32,3 +32,11 @@
 ## Scope limits
 
 The connected judge workspace contains synthetic samples, and the browser-local demo continues to use example AI. Neither represents government participation or sends external complaints. Google OAuth and self-service email delivery are provider-dependent and remain disabled. A physical phone is still needed for native camera, accuracy of device geolocation and real touch behavior in the field. Gemini outputs are advisory. Free quotas and public map tile availability can vary.
+
+## Final submission verification
+
+- The earlier connected production release returned HTTP 200 and rendered OSM tiles, photographic markers, and both published restoration photos. Chromium recorded zero browser console errors, uncaught errors or failed first-party requests during that smoke test. The geofence asset returned HTTP 404 on that release.
+- Real Gemini validated the six synthetic civic image cases through the configured free-tier integration. It rejected the unrecognisable fixture and returned `IMPROVEMENT_VISIBLE` on the controlled before-and-after pair.
+- Local PostGIS applied all four migrations. It accepted in-area and edge coordinates, rejected attempted out-of-area writes and inconsistent report coordinates, and preserved a historical out-of-area row while hiding it from public queries and hotspots.
+- The final connected browser suite requires the hosted migration. A working older connected workflow does not attest to the final geofenced release.
+- TypeScript, zero-warning lint, 12 unit tests and the production build passed. Local Chromium passed nine tests, including touch and five viewport sizes. Two authenticated production cases remain pending the hosted update. The production dependency audit reported zero vulnerabilities.

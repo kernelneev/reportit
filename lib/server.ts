@@ -125,7 +125,7 @@ export async function gemini<T extends z.ZodType>(kind:keyof typeof prompts,sche
   }));
 }
 export async function rowFor(id:string){
-  const record=dbResult(await service().from("reports").select("data,version").eq("id",id).eq("visible",true).maybeSingle());
+  const record=dbResult(await service().from("reports").select("data,version").eq("id",id).eq("visible",true).eq("in_service_area",true).maybeSingle());
   if(!record) throw new Problem(404,"Report not found.");
   return {report:record.data as Report,version:record.version as number};
 }

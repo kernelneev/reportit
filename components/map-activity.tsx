@@ -3,6 +3,7 @@ import L from "leaflet";
 import {useEffect,useMemo} from "react";
 import {useMap} from "react-leaflet";
 import {activityPoints} from "@/lib/discovery";
+import {inServiceArea} from "@/lib/city";
 import type {Report} from "@/lib/domain";
 
 export function MapActivity({reports,onArea}:{reports:Report[];onArea?:(rows:Report[])=>void}){
@@ -54,7 +55,7 @@ export function MapActivity({reports,onArea}:{reports:Report[];onArea?:(rows:Rep
     }
     function queue(){cancelAnimationFrame(frame);frame=requestAnimationFrame(draw);}
     function openArea(event:L.LeafletMouseEvent){
-      if(!onArea)return;
+      if(!onArea||!inServiceArea(event.latlng))return;
       const at=map.latLngToContainerPoint(event.latlng);
       const nearby=reports.filter(report=>report.status!=="Resolved"&&map.latLngToContainerPoint([report.location.lat,report.location.lng]).distanceTo(at)<=66);
       if(nearby.length)onArea(nearby);

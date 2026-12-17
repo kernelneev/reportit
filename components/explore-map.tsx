@@ -2,12 +2,13 @@
 import Link from "next/link";
 import {useSearchParams} from "next/navigation";
 import {useCallback,useEffect,useMemo,useState} from "react";
-import {ArrowUpRight,Camera,ChartNoAxesCombined,ChevronDown,Flame,ListFilter,LocateFixed,MapPin,Search,SlidersHorizontal,UserRound,X} from "lucide-react";
+import {ArrowUpRight,Camera,ChartNoAxesCombined,ChevronDown,Flame,ListFilter,LocateFixed,MapPin,Search,SlidersHorizontal,Sparkles,UserRound,X} from "lucide-react";
 import {CivicMap} from "./map";
 import {Brand,useApp} from "./shell";
 import {ReportCard} from "./report-card";
 import {AreaGallery,IncidentStory} from "./discovery-panels";
 import {categories,departments,severities,statuses,type Report} from "@/lib/domain";
+import {city,inServiceArea,outsideServiceArea} from "@/lib/city";
 import {emptyFilters,matchReports,nearbyStories,overviewStats,showActivity,statusAppearance,neighbourhoodZoom,type MapLayer} from "@/lib/discovery";
 
 const filterOptions=[
@@ -31,7 +32,7 @@ export function ExploreMap(){
   const [point,setPoint]=useState<{lat:number;lng:number}|null>(null);
   const [locationNote,setLocationNote]=useState("");
   const [zoom,setZoom]=useState(neighbourhoodZoom);
-  const [layer,setLayer]=useState<MapLayer>("auto");
+  const [layer,setLayer]=useState<MapLayer>("photos");
   const [overviewRequest,setOverviewRequest]=useState(0);
   const [statsOpen,setStatsOpen]=useState(false);
   const [legendOpen,setLegendOpen]=useState(false);
@@ -76,14 +77,18 @@ export function ExploreMap(){
     if(layer==="activity")setLayer("auto");
   }
   function overview(){
-    closePanel();setTray(null);setLayer("auto");setOverviewRequest(request=>request+1);
+    closePanel();setTray(null);setLayer("photos");setOverviewRequest(request=>request+1);
   }
   function reset(){
     setSearch("");setDebounced("");setFilters(emptyFilters);setPoint(null);setLocationNote("");
   }
   function nearby(){
     if(!navigator.geolocation){setLocationNote("Device location is unavailable.");return;}
-    navigator.geolocation.getCurrentPosition(({coords})=>{setPoint({lat:coords.latitude,lng:coords.longitude});setLocationNote("Showing reports within 2 km.");},()=>setLocationNote("Device location is unavailable."),{timeout:8000});
+    navigator.geolocation.getCurrentPosition(({coords})=>{
+      const location={lat:coords.latitude,lng:coords.longitude};
+      if(!inServiceArea(location)){setPoint(null);setLocationNote(outsideServiceArea);return;}
+      setPoint(location);setLocationNote("Showing reports within 2 km.");
+    },()=>setLocationNote("Device location is unavailable."),{timeout:8000});
   }
   return <div className="discovery" data-demo={demo} data-live={live}>
     <h1 className="sr-only">Udaipur civic map</h1>
@@ -94,7 +99,7 @@ export function ExploreMap(){
           <button className="icon-button search-filter" aria-label="Filters" aria-expanded={tray==="filters"} onClick={()=>setTray(tray==="filters"?null:"filters")}><SlidersHorizontal size={18}/>{applied>0&&<b>{applied}</b>}</button>
         </div>
         <div className="discovery-chips">
-          <button onClick={overview}><MapPin size={15}/> Udaipur</button>
+          <button onClick={overview}><MapPin size={15}/> {city.name} City View</button>
           <button className={heat?"active":""} onClick={()=>setLayer(heat?"photos":"activity")} aria-pressed={heat}><Flame size={15}/> Activity</button>
           <button aria-expanded={tray==="results"} onClick={()=>setTray(tray==="results"?null:"results")}><ListFilter size={15}/> {loading?"Reports":filtered.length+" "+(filtered.length===1?"report":"reports")}</button>
         </div>
@@ -113,7 +118,7 @@ export function ExploreMap(){
         </section>}
       </div>
       <div className="discovery-account"><span className="discovery-live"><i/>{demo?"Demo data":error?"Feed unavailable":loading?"Connecting":live?"Live map":"Public map"}</span>
-        <nav aria-label="Map navigation"><Link href="/analytics"><ChartNoAxesCombined size={17}/><span>Insights</span></Link><details><summary aria-label="Account and dashboards"><UserRound size={19}/><ChevronDown size={13}/></summary><div className="account-menu"><Link href="/dashboard">{demo||actor?"Citizen dashboard":"Sign in"}</Link><Link href="/authority">Authority desk</Link><Link href="/about">About ReportIt <ArrowUpRight size={14}/></Link></div></details></nav>
+        {!demo&&<Link className="map-gemini" href="/about"><Sparkles size={13}/> Powered by Google Gemini</Link>}<nav aria-label="Map navigation"><Link href="/analytics"><ChartNoAxesCombined size={17}/><span>Insights</span></Link><details><summary aria-label="Account and dashboards"><UserRound size={19}/><ChevronDown size={13}/></summary><div className="account-menu"><Link href="/dashboard">{demo||actor?"Citizen dashboard":"Sign in"}</Link><Link href="/authority">Authority desk</Link><Link href="/about">About ReportIt <ArrowUpRight size={14}/></Link></div></details></nav>
       </div>
     </div>
     {error&&<p className="map-feed-notice" role="alert">{error}</p>}

@@ -44,9 +44,9 @@ test("a touch-only browser can open a photo marker’s story",async({browser,bas
     const page=await touch.newPage();
     await page.goto("/?id=RI-DEMO-004");
     await expect(page.getByRole("region",{name:"Pothole along the road edge"})).toBeVisible();
-    await page.getByRole("button",{name:"Close map panel"}).tap();
     const marker=page.getByRole("button",{name:/Pothole along the road edge, Surajpole, Resolved/});
     await expect(marker).toBeInViewport();
+    await page.getByRole("button",{name:"Close map panel"}).tap();
     await marker.tap();
     await expect(page.getByRole("region",{name:"Pothole along the road edge"})).toBeVisible();
     await expect(page.getByRole("link",{name:"View full report"})).toBeVisible();
